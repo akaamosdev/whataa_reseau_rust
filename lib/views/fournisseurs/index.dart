@@ -24,7 +24,7 @@ class _FournisseurPageState extends State<FournisseurPage> {
   void loadData() async {
     int ofset = (pageNumber - 1) * pageSize;
     setState(() {
-      fournisseurs = fournisseurPaginate(ofset);
+      fournisseurs = fournisseurPaginate(ofset,"");
     });
   }
 
@@ -147,7 +147,7 @@ class _FournisseurPageState extends State<FournisseurPage> {
                           DataColumn(label: Text('Code')),
                           DataColumn(label: Text('Denomination ')),
                           DataColumn(label: Text('Mobile')),
-                          DataColumn(label: Text('Téléphone')),
+                          DataColumn(label: Text('Adresse')),
                           DataColumn(label: Text('Email')),
                           DataColumn(label: Text('N° RC')),
                           DataColumn(label: Text('N° CC')),
@@ -165,7 +165,7 @@ class _FournisseurPageState extends State<FournisseurPage> {
                                   DataCell(
                                     Text('${fournisseur['phone_mobil']}'),
                                   ),
-                                  DataCell(Text('${fournisseur['phone_fix']}')),
+                                  DataCell(Text('${fournisseur['address_phy']}')),
                                   DataCell(
                                     Text('${fournisseur['address_mail']}'),
                                   ),
@@ -207,8 +207,8 @@ class _FournisseurPageState extends State<FournisseurPage> {
                                                 builder:
                                                     (_) =>
                                                         FournisseurCreatePage(
-                                                          fournisseurId:
-                                                              fournisseur['id'],
+                                                          fournisseur:
+                                                              fournisseur,
                                                         ),
                                               ),
                                             );
@@ -299,7 +299,7 @@ class _FournisseurPageState extends State<FournisseurPage> {
         onPressed: () {
           Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (_) => FournisseurCreatePage(fournisseurId: ""),
+              builder: (_) => FournisseurCreatePage(fournisseur:{}),
             ),
           );
         },

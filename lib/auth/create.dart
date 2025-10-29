@@ -1,18 +1,14 @@
 import 'dart:io';
 
-import 'package:whataa/api/function_api.dart';
+import 'package:whataa/api/helper_function.dart';
+import 'package:whataa/controllers/compagny_controller.dart';
 import 'package:whataa/controllers/constant_controller.dart';
 import 'package:whataa/dashboard.dart';
-import 'package:whataa/models/admin.dart';
-import 'package:whataa/models/compagny.dart';
-import 'package:whataa/models/user.dart';
+import 'package:whataa/message_constant.dart';
+import 'package:whataa/models/api_response.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:uuid/uuid.dart';
 
 import '../components/widget.dart';
-import '../models/boutique.dart';
 
 class SignScreen extends StatefulWidget {
   const SignScreen({super.key});
@@ -25,7 +21,6 @@ class _SignScreenState extends State<SignScreen> {
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
   TextEditingController compagny = TextEditingController();
   TextEditingController name = TextEditingController();
-  TextEditingController username = TextEditingController();
   TextEditingController phone = TextEditingController();
   final TextEditingController _email = TextEditingController();
   final TextEditingController _passWord = TextEditingController();
@@ -34,7 +29,7 @@ class _SignScreenState extends State<SignScreen> {
   bool showPWD = false;
   String imageProd = "";
 
-  void userStore() async {
+ /*  void userStore() async {
     try {
       var comp = Compagny(
           id: Uuid().v4(),
@@ -115,7 +110,37 @@ class _SignScreenState extends State<SignScreen> {
           (route) => true); */
     }
   }
-
+ */
+  
+  void createComp()async{
+   try {
+      ApiResponse resp= ApiResponse();
+    Map<String,dynamic> datas={
+      "name":compagny.text,
+      "username":name.text,
+      "phone":phone.text,
+      "email":_email.text,
+      "password":_passWord.text,
+      "imageProd":imageProd
+    };
+    resp = await createCompagny(datas);
+    if (resp.error==null) {
+      msgScafold(context, resp.data.toString());
+    Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (context) => const Dashboard()),
+          (route) => true);
+    } else {
+      
+      msgScafold(context, resp.error.toString());      
+    }
+   } catch (e) {
+     print(e.toString());
+     setState(() {
+       loading=false;
+     });
+   }
+  }
+  
   @override
   void initState() {
     super.initState();
@@ -291,7 +316,7 @@ class _SignScreenState extends State<SignScreen> {
                               : akabtn('Se connecter', context, () {
                                   if (formKey.currentState!.validate()) {
                                     if (imageProd.isNotEmpty) {
-                                      userStore();
+                                      createComp();
                                       setState(() {
                                         loading = true;
                                       });

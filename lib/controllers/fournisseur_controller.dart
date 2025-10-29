@@ -1,28 +1,53 @@
-import 'package:whataa/data_helpers/dbase_second.dart';
-import 'package:whataa/models/fournisseur.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'dart:convert';
 
-Future<int> fournisseurInsert(Fournisseur fournisseur) async {
-  /* final db = await DatabaseHelper.instance.database;
-  return db.insert(
-    "fournisseurs",
-    fournisseur.toMap(),
-    conflictAlgorithm: ConflictAlgorithm.replace,
-  ); */
-  return 0;
+import 'package:http/http.dart' as http;
+import 'package:whataa/api/api_url.dart';
+import 'package:whataa/api/helper_function.dart';
+import 'package:whataa/models/api_response.dart';
+import 'package:whataa/models/fournisseur.dart';
+
+Future<ApiResponse> fournisseurInsert(model) async {
+ ApiResponse api_r = ApiResponse();
+  try {
+    Map<String, dynamic> data = model.toMap();
+    final response = await http.post(
+      headers: await headerCustom(),
+      Uri.parse(fournisseurURL),
+      body: jsonEncode(data),
+    );  
+    
+    if (response.statusCode == 201 || response.statusCode == 200) {
+      final dataRep = utf8.decode(response.bodyBytes);
+      api_r.data = jsonDecode(dataRep)['message'];
+    } else {
+      api_r.error = "Error serveur";
+    }
+  } catch (e) {
+    api_r.error = e.toString();
+  }
+  return api_r;
 }
 
 //update
-Future<int> fournisseurUpdate(Fournisseur fournisseur) async {
- /*  final db = await DatabaseHelper.instance.database;
-  return db.update(
-    "fournisseurs",
-    fournisseur.toMap(),
-    where: 'id=?',
-    whereArgs: [fournisseur.id],
-    conflictAlgorithm: ConflictAlgorithm.replace,
-  ); */
-  return 0;
+Future<ApiResponse> fournisseurUpdate(model) async {
+ ApiResponse api_r = ApiResponse();
+  try {
+    Map<String, dynamic> data = model.toMap();
+    final response = await http.put(
+      headers: await headerCustom(),
+      Uri.parse(fournisseurURL),
+      body: jsonEncode(data),
+    );
+    if (response.statusCode == 201 || response.statusCode == 200) {
+      final dataRep = utf8.decode(response.bodyBytes);
+      api_r.data = jsonDecode(dataRep)['message'];
+    } else {
+      api_r.error = "Error serveur";
+    }
+  } catch (e) {
+    api_r.error = e.toString();
+  }
+  return api_r;
 }
 
 //get datas
@@ -35,45 +60,24 @@ SELECT * FROM fournisseurs
   return [];
 }
 
-Future<List<Map<String, dynamic>>> fournisseurPaginate(int offset) async {
-  /* final db = await DatabaseHelper.instance.database;
-  var datas = await db.rawQuery('''
-  SELECT fournisseurs.*, count_documents.nb_document AS nb_document,
-  COALESCE(SUM(t_documents.montant_net),0) - COALESCE(SUM(t_reglements.montant),0) -
-  COALESCE(SUM(avoir_documents.sum_avoir),0) AS solde 
-
-  FROM fournisseurs 
-  LEFT JOIN (
-    SELECT fournisseur_id, SUM(montant_net) AS montant_net
-    FROM documents
-    WHERE type_doc = 1
-    GROUP BY fournisseur_id
-  ) AS t_documents ON t_documents.fournisseur_id=fournisseurs.id 
-
-  LEFT JOIN (
-    SELECT fournisseur_id, SUM(montant_net) AS sum_avoir
-    FROM documents
-    WHERE type_doc = 14
-    GROUP BY fournisseur_id
-  ) AS avoir_documents ON avoir_documents.fournisseur_id=fournisseurs.id 
-
-   LEFT JOIN (
-    SELECT fournisseur_id, COUNT(*) AS nb_document 
-    FROM documents
-    GROUP BY fournisseur_id
-  ) AS count_documents ON count_documents.fournisseur_id=fournisseurs.id 
-
-  LEFT JOIN (
-    SELECT fournisseur_id, SUM(montant) AS montant
-    FROM reglements
-    GROUP BY fournisseur_id
-  ) AS t_reglements ON t_reglements.fournisseur_id=fournisseurs.id 
-  
-  GROUP BY fournisseurs.id
-  LIMIT 25 OFFSET $offset
-''');
-  return datas; */
-   return [];
+Future<List<Map<String, dynamic>>> fournisseurPaginate(int offset, String search) async {
+  List<Map<String, dynamic>> data = [];
+  try {
+    final resp = await http.get(
+      Uri.parse("$fournisseurURL?offset=${offset.toString()}&search=$search"),
+      headers: await headerCustom(),
+    );
+    if (resp.statusCode == 200) {
+      final dataDecode = utf8.decode(resp.bodyBytes);
+      data =
+          (jsonDecode(dataDecode) as List)
+              .map((e) => e as Map<String, dynamic>)
+              .toList();
+    }
+  } catch (e) {
+    print(e.toString());
+  }
+  return data;
 }
 
 //

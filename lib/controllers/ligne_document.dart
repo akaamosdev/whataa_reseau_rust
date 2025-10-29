@@ -1,3 +1,8 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:whataa/api/api_url.dart';
+import 'package:whataa/models/api_response.dart';
 import 'package:whataa/models/document.dart';
 import 'package:whataa/models/ligne_documents.dart';
 import 'package:whataa/data_helpers/dbase_second.dart';
@@ -26,28 +31,33 @@ Future<List<Map<String, dynamic>>> ligneByDocumentId(
    return [];
 }
 
-Future<void> saveDocumentWithLignes(Document document, List<LigneDocument> lignes) async {
- /*  final db = await DatabaseHelper.instance.database;
+Future<ApiResponse> saveDocumentWithLignes(Document doc, List<LigneDocument> ligs, dynamic reglement) async {
 
-  await db.transaction((txn) async {
-    // Insérer le document
-    await txn.insert(
-      "documents",
-      document.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+ApiResponse rp=ApiResponse();
+// on part de doc.toMap()
+  try {
+    final payload = doc.toMap();
 
-    // Créer un batch pour les lignes
-    final batch = txn.batch();
-    for (var ligne in lignes) {
-      batch.insert(
-        "ligne_documents",
-        ligne.toMap(),
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
-    }
+  // et on ajoute les lignes
+  payload["ligs"] = ligs.map((l) => l.toMap()).toList();
+  payload['reglement']=reglement?.toMap();
 
-    // Exécuter le batch
-    await batch.commit(noResult: true);
-  }); */
+  final resp = await http.post(
+    Uri.parse(venteURL),
+    headers: {
+      "Content-Type": "application/json",
+      "Accept": "application/json",
+    },
+    body: jsonEncode(payload),
+  );
+  print(resp.body);
+  if (resp.statusCode == 201) {
+    rp.data="Document enregistré avec succès";
+  } else {
+    rp.error=resp.body;
+  }
+  } catch (e) {
+    rp.error=e.toString();
+  }
+  return rp;
 }

@@ -283,7 +283,8 @@ class _BLVenteIndexPageState extends State<BLVenteIndexPage> {
               ),
               TextButton(
                 onPressed: () async {
-                  var doc = await documentClientById(documentId: id);
+                  var docs = await documentClientById(documentId: id);
+                 var doc=docs[0];
                   var docNew = Document(
                       user_id: await getUserId(),
                       id: Uuid().v4(),

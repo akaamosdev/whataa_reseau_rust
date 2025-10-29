@@ -1,50 +1,117 @@
-import 'package:whataa/components/ligneDoc_current.dart';
-import 'package:whataa/controllers/edition_fournisseur.dart';
-import 'package:whataa/data_helpers/dbase_second.dart';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:whataa/api/api_url.dart';
+import 'package:whataa/api/helper_function.dart';
 import 'package:whataa/models/document.dart';
 
+Future<List<Map<String, dynamic>>> clientPaginate(
+  int offset,
+  String search,
+) async {
+  List<Map<String, dynamic>> data = [];
+  try {
+    final resp = await http.get(
+      Uri.parse("$clientURL?offset=${offset.toString()}&search=$search"),
+      headers: await headerCustom(),
+    );
+    print(resp.body);
+    if (resp.statusCode == 200) {
+      final dataDecode = utf8.decode(resp.bodyBytes);
+      data =
+          (jsonDecode(dataDecode) as List)
+              .map((e) => e as Map<String, dynamic>)
+              .toList();
+    }
+  } catch (e) {
+    print(e.toString());
+  }
+  return data;
+
+  /*   final db = await DatabaseHelper.instance.database;
+  var datas = db.rawQuery('''
+  SELECT clients.*, count_documents.nb_document AS nb_document,
+    COALESCE(t_documents.montant_net,0) - COALESCE(t_reglements.montant,0)-
+    COALESCE(retours.sum_retour,0) AS solde 
+
+  FROM clients 
+    LEFT JOIN (
+    SELECT COUNT(*) AS nbId, client_id, SUM(montant_net) AS montant_net FROM documents
+    WHERE documents.type_doc = 2
+    GROUP BY client_id
+  ) AS t_documents ON t_documents.client_id=clients.id 
+
+LEFT JOIN (
+    SELECT client_id, SUM(montant_net) AS sum_retour FROM documents retours
+    WHERE retours.type_doc = 23
+    GROUP BY client_id
+  ) AS retours ON retours.client_id=clients.id 
+
+  LEFT JOIN (
+    SELECT client_id, SUM(montant) AS montant
+    FROM reglements
+    GROUP BY client_id
+  ) AS t_reglements ON t_reglements.client_id=clients.id 
+
+  LEFT JOIN (
+      SELECT client_id, COUNT(*) AS nb_document 
+      FROM documents
+      GROUP BY client_id
+    ) AS count_documents ON count_documents.client_id=clients.id 
+
+  WHERE code LIKE '%$search%' OR ( denomination LIKE '%$search%' OR phone_mobil LIKE '%$search%')
+  GROUP BY clients.id
+ORDER BY clients.code DESC
+  LIMIT 25 OFFSET $offset 
+    ''');
+  return datas; */
+}
+
 Future<List<Map<String, dynamic>>> clientAll() async {
-/*   final db = await DatabaseHelper.instance.database;
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = db.rawQuery('''
 SELECT * FROM clients 
 ''');
   return datas; */
-   return [];
+  return [];
 }
+
 Future<List<Map<String, dynamic>>> caisseAll() async {
-/*   final db = await DatabaseHelper.instance.database;
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = db.rawQuery('''
   SELECT * FROM caisses 
 ''');
   return datas; */
-   return [];
+  return [];
 }
 
 // client facture impayer exists
 Future<List<Map<String, dynamic>>> clientFactureImpayer() async {
-/*   final db = await DatabaseHelper.instance.database;
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = db.rawQuery('''
 SELECT * FROM clients 
 
 ''');
   return datas; */
-   return [];
+  return [];
 }
 
 //get by id
 Future<Map<String, dynamic>> clientBy(String id) async {
-/*   final db = await DatabaseHelper.instance.database;
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery('''
 SELECT * FROM clients WHERE id='$id'
 ''');
   return datas[0]; */
-   return {};
+  return {};
 }
 
 //doc customer
-Future<List<Map<String, dynamic>>> documentClientByType(int offset,
-    {required int type}) async {
-/*   final db = await DatabaseHelper.instance.database;
+Future<List<Map<String, dynamic>>> documentClientByType(
+  int offset, {
+  required int type,
+}) async {
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery('''
   SELECT documents.*,clients.denomination AS client, COALESCE(t_regle_docs.t_montant_doc,0) AS paye, 
   (documents.montant_net - COALESCE(t_regle_docs.t_montant_doc,0)) AS reste
@@ -62,13 +129,15 @@ LEFT JOIN (
   LIMIT 25 OFFSET $offset
 ''');
   return datas; */
-   return [];
+  return [];
 }
 
 //doc stock
-Future<List<Map<String, dynamic>>> documentStockByType(int offset,
-    {required int type}) async {
-/*   final db = await DatabaseHelper.instance.database;
+Future<List<Map<String, dynamic>>> documentStockByType(
+  int offset, {
+  required int type,
+}) async {
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery('''
   SELECT documents.*, COALESCE(SUM(ligne_documents.qte_mvt_stock),0) AS qte_stock
   FROM documents 
@@ -79,11 +148,11 @@ Future<List<Map<String, dynamic>>> documentStockByType(int offset,
   LIMIT 25 OFFSET $offset
 ''');
   return datas; */
-   return [];
+  return [];
 }
 
 Future<List<Map<String, dynamic>>> documentInventaire(int offset) async {
-/*   final db = await DatabaseHelper.instance.database;
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery('''
   SELECT documents.*, COALESCE(SUM(ligne_documents.qte_last_stock),0) AS stock,
    COALESCE(SUM(ligne_documents.qte),0) AS inventaire
@@ -95,12 +164,12 @@ Future<List<Map<String, dynamic>>> documentInventaire(int offset) async {
   LIMIT 25 OFFSET $offset
 ''');
   return datas; */
-   return [];
+  return [];
 }
 
 //download inventaire
 Future<List<Map<String, dynamic>>> documentInventaireById(String docId) async {
-/*   final db = await DatabaseHelper.instance.database;
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery('''
   SELECT art.code_bar AS codeBar,art.name AS designation,
   prices.price_buy AS buy, prices.price_seller AS seller,
@@ -115,13 +184,15 @@ Future<List<Map<String, dynamic>>> documentInventaireById(String docId) async {
   GROUP BY art.id 
 ''');
   return datas; */
-   return [];
+  return [];
 }
 
 //stock current
 Future<List<Map<String, dynamic>>> stockCurrent(
-    String dateStock, String depotId) async {
-/*   final comparator = depotId.isNotEmpty ? '=' : '!=';
+  String dateStock,
+  String depotId,
+) async {
+  /*   final comparator = depotId.isNotEmpty ? '=' : '!=';
   final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery('''
   SELECT art.code_bar AS codeBar,art.name AS designation,
@@ -139,12 +210,12 @@ Future<List<Map<String, dynamic>>> stockCurrent(
 ''');
 
   return datas; */
-   return [];
+  return [];
 }
 
 //mvt stock by article
 Future<List<Map<String, dynamic>>> mvtStockByArticle(String artId) async {
-/*   final db = await DatabaseHelper.instance.database;
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery('''
   SELECT art.name AS designation, art.code_bar AS codeBar, lignes.qte_mvt_stock AS stock,
     doc.document_date as docDate, doc.document_num as docNum,
@@ -160,12 +231,12 @@ Future<List<Map<String, dynamic>>> mvtStockByArticle(String artId) async {
   GROUP BY lignes.id
 ''');
   return datas; */
-   return [];
+  return [];
 }
 
 //get article is no exist to inventory
 Future<List<String>> articleIdInventory(String docId) async {
-/*   final db = await DatabaseHelper.instance.database;
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery('''
   SELECT lig_doc.article_id AS artId
   FROM ligne_documents lig_doc
@@ -174,11 +245,11 @@ Future<List<String>> articleIdInventory(String docId) async {
   return datas.isNotEmpty
       ? datas.map((ligne) => ligne['artId'] as String).toList()
       : []; */
-      return [];
+  return [];
 }
 
 Future<List<String>> articleIdInventoryNoExists(String docId) async {
-/*   final db = await DatabaseHelper.instance.database;
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery('''
   SELECT arts.id AS artId
   FROM articles arts
@@ -191,13 +262,14 @@ Future<List<String>> articleIdInventoryNoExists(String docId) async {
   return datas.isNotEmpty
       ? datas.map((ligne) => ligne['artId'] as String).toList()
       : []; */
-       return [];
+  return [];
 }
 
 //stock doc
-Future<Map<String, dynamic>> documentStockById(
-    {required String documentId}) async {
-/*   final db = await DatabaseHelper.instance.database;
+Future<Map<String, dynamic>> documentStockById({
+  required String documentId,
+}) async {
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery('''
   SELECT documents.*,COALESCE(SUM(ligne_documents.qte),0) AS qte_stock
   FROM documents
@@ -205,13 +277,15 @@ Future<Map<String, dynamic>> documentStockById(
   WHERE documents.id='$documentId' GROUP BY documents.id
 ''');
   return datas[0]; */
-   return {};
+  return {};
 }
 
 //doc stock
-Future<List<Map<String, dynamic>>> documentStockBySearch(
-    {required int type, required String search}) async {
-/*   final db = await DatabaseHelper.instance.database;
+Future<List<Map<String, dynamic>>> documentStockBySearch({
+  required int type,
+  required String search,
+}) async {
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = db.rawQuery('''
   SELECT documents.*, COALESCE(SUM(ligne_documents.qte_mvt_stock),0) AS qte_stock
   FROM documents 
@@ -222,13 +296,15 @@ Future<List<Map<String, dynamic>>> documentStockBySearch(
   LIMIT 25 
 ''');
   return datas; */
-   return [];
+  return [];
 }
 
 //get datas clients
-Future<List<Map<String, dynamic>>> documentClientSearch(String search,
-    {required int type}) async {
-/*   final db = await DatabaseHelper.instance.database;
+Future<List<Map<String, dynamic>>> documentClientSearch(
+  String search, {
+  required int type,
+}) async {
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = db.rawQuery('''
   SELECT documents.*,clients.denomination AS client, SUM(DISTINCT reglements.montant) AS paye, 
   (documents.montant_net - COALESCE(SUM(DISTINCT reglements.montant),0)) AS reste
@@ -243,33 +319,39 @@ Future<List<Map<String, dynamic>>> documentClientSearch(String search,
   LIMIT 25
 ''');
   return datas; */
-   return [];
+  return [];
 }
 
 //doc by id
-Future<Map<String, dynamic>> documentClientById(
-    {required String documentId}) async {
-/*   final db = await DatabaseHelper.instance.database;
-  var datas = await db.rawQuery('''
-  SELECT documents.*,clients.*,SUM(ligne_documents.montant_net) AS mont_ht, documents.montant_net-COALESCE(regle_docs.mtn_regle,0) AS reste
-  FROM documents INNER JOIN clients ON clients.id=documents.client_id
-  LEFT JOIN ligne_documents ON ligne_documents.document_id=documents.id
-  LEFT JOIN (
-    SELECT SUM(montant) AS mtn_regle, document_id FROM reglement_documents regle_docs
-    GROUP BY regle_docs.document_id
-  ) AS regle_docs ON regle_docs.document_id=documents.id
-  
-  WHERE documents.id='$documentId' GROUP BY documents.id
-''');
-  return datas[0]; */
-   return {};
+Future<List<dynamic>> documentClientById({required String documentId}) async {
+  Map<String, dynamic> docs = {};
+  List<Map<String, dynamic>> lignes = [];
+  try {
+    final resp = await http.get(
+      Uri.parse(docByIdURL + documentId),
+      headers: await headerCustom(),
+    );
+     //print(resp.body);
+    if (resp.statusCode == 200) {
+      final dataDecode = utf8.decode(resp.bodyBytes);
+      docs = (jsonDecode(dataDecode)["document"] as Map<String, dynamic>);
+      lignes =
+          (jsonDecode(dataDecode)["lignes"] as List)
+              .map((e) => e as Map<String, dynamic>)
+              .toList();
+    }
+  } catch (e) {
+    print(e.toString());
+  }
+  return [docs, lignes];
 }
 
 //
 //facture by provider
-Future<List<Map<String, dynamic>>> documentByClient(
-    {required String clientId}) async {
-/*   final db = await DatabaseHelper.instance.database;
+Future<List<Map<String, dynamic>>> documentByClient({
+  required String clientId,
+}) async {
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery('''
   SELECT documents.*,SUM(reglements.montant) AS paye, documents.montant_net-COALESCE(SUM(reglements.montant),0) AS reste
   FROM documents 
@@ -279,19 +361,22 @@ Future<List<Map<String, dynamic>>> documentByClient(
   HAVING reste>0
 ''');
   return datas; */
-   return [];
+  return [];
 }
 
 //
-Future<String> lastIdReglement(String prefix,
-    {clientId = "=", fournisseurId = "="}) async {
+Future<String> lastIdReglement(
+  String prefix, {
+  clientId = "=",
+  fournisseurId = "=",
+}) async {
   var ints = await lastReglement(clientId, fournisseurId);
   return '$prefix${ints.toString().padLeft(6, '0')}';
 }
 
 //get last
 Future<int> lastReglement(String clientId, fournisseurId) async {
-/*   final db = await DatabaseHelper.instance.database;
+  /*   final db = await DatabaseHelper.instance.database;
   var count = await db.rawQuery(
       ''' SELECT COUNT(*) AS counts FROM reglements WHERE client_id $clientId '' 
   OR fournisseur_id $fournisseurId '' ''');
@@ -300,12 +385,13 @@ Future<int> lastReglement(String clientId, fournisseurId) async {
 }
 
 //
-Future<List<DetailDocument>> documentClientByTypeEdition(
-    {required int typeDoc,
-    required String startDate,
-    required String endDate,
-    required String clientId}) async {
-/*   final db = await DatabaseHelper.instance.database;
+Future<List<DetailDocument>> documentClientByTypeEdition({
+  required int typeDoc,
+  required String startDate,
+  required String endDate,
+  required String clientId,
+}) async {
+  /*   final db = await DatabaseHelper.instance.database;
   String comparator = clientId != "" ? "=" : "!=";
   var datas = await db.rawQuery('''
   SELECT documents.*,documents.id AS document_id,clients.denomination,SUM(ligne_documents.montant_net) AS mont_ht, 
@@ -336,14 +422,15 @@ Future<List<DetailDocument>> documentClientByTypeEdition(
         montant_net: datas[index]["montant_net"] as double,
         lignes: lignesList[index]);
   }); */
-   return [];
+  return [];
 }
 
-Future<List<DetailDocument>> documentClientImpayer(
-    {required String startDate,
-    required String endDate,
-    required String clientId}) async {
-/*   final db = await DatabaseHelper.instance.database;
+Future<List<DetailDocument>> documentClientImpayer({
+  required String startDate,
+  required String endDate,
+  required String clientId,
+}) async {
+  /*   final db = await DatabaseHelper.instance.database;
   String comparator = clientId != "" ? "=" : "!=";
   var datas = await db.rawQuery('''
   SELECT documents.*,documents.id AS document_id,clients.denomination,SUM(ligne_documents.montant_net) AS mont_ht, 
@@ -377,31 +464,31 @@ Future<List<DetailDocument>> documentClientImpayer(
         reste: datas[index]["reste"] as double,
         lignes: lignesList[index]);
   }); */
-   return [];
+  return [];
 }
 
 // client default
 Future<Map<String, dynamic>> clientDefault() async {
- /*  final db = await DatabaseHelper.instance.database;
+  /*  final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery('''
   SELECT clients.id AS clientId, denomination  FROM clients 
   ''');
   return datas[0]; */
-   return {};
+  return {};
 }
 
 Future<List<Map<String, dynamic>>> clientComptoirs(String search) async {
-/*   final db = await DatabaseHelper.instance.database;
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery('''
   SELECT * FROM clients WHERE code LIKE '%$search%' OR denomination LIKE '%$search%'
   ''');
   return datas; */
-   return [];
+  return [];
 }
 
 //
 Future<Map<String, dynamic>> clientById(String id) async {
-/*   final db = await DatabaseHelper.instance.database;
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery('''
 SELECT client.*, SUM(COALESCE(t_documents.montant_net,0)) - COALESCE(ABS(SUM(t_reglements.montant)),0) AS solde
 FROM clients client
@@ -420,7 +507,7 @@ FROM clients client
 WHERE client.id='$id'
 ''');
   return datas[0]; */
-   return {};
+  return {};
 }
 
 ////client
@@ -439,5 +526,5 @@ Future<List<Map<String, dynamic>>> mvtClientAll(int offset) async {
   LIMIT 25 OFFSET $offset
 ''');
   return datas; */
-   return [];
+  return [];
 }

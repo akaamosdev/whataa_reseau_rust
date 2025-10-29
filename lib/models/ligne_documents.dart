@@ -54,7 +54,6 @@ class LigneDocument {
       "qte_last_stock": qte_last_stock,
       "synchronise": synchronise,
       "achever": achever,
-      "created_at": DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.now())
     };
   }
 

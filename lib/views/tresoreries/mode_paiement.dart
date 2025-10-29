@@ -37,11 +37,10 @@ class _ModePaiementPageState extends State<ModePaiementPage> {
         familles=fam;
     });
   }
-  void editForm(String id) async{
-    var fam= await familleById(famille, id);
+  void editForm(dynamic fam) async{
     setState(() {
       edit=true;
-      _id=id;
+      _id=fam['id'];
       _name.text=fam['name'];
 
     });
@@ -50,11 +49,11 @@ class _ModePaiementPageState extends State<ModePaiementPage> {
   void storeForm() async{
     var uuid= edit? _id :Uuid().v4();
     var famil=ModePaiement(id: uuid,  name: _name.text, compagny_id: await getCompagnyId(), synchronise: 0);
-    int fami;
+    int fami=0;
     if (!edit) {
-      fami= await familleInsert(famil,famille);
+    //  fami= await familleInsert(famil,famille);
     } else {
-      fami= await familleUpdate(famil,famille);
+     // fami= await familleUpdate(famil,famille);
     }
     if (fami!=0) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('Elément enregistré avec succès')));

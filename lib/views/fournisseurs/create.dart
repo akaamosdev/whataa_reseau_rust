@@ -11,8 +11,8 @@ import '../../controllers/user_controller.dart';
 import '../../models/reglement.dart';
 
 class FournisseurCreatePage extends StatefulWidget {
-  String fournisseurId;
-  FournisseurCreatePage({super.key, required this.fournisseurId});
+  Map<String,dynamic> fournisseur;
+  FournisseurCreatePage({super.key, required this.fournisseur});
 
   @override
   State<FournisseurCreatePage> createState() => _FournisseurCreatePageState();
@@ -37,8 +37,8 @@ class _FournisseurCreatePageState extends State<FournisseurCreatePage> {
 
   void storeForm() async {
     var four = Fournisseur(
-        id: widget.fournisseurId != ""
-            ? widget.fournisseurId
+        id: widget.fournisseur.isNotEmpty
+            ? widget.fournisseur['id']
             : const Uuid().v4(),
         code: code.text,
         denomination: denomination.text,
@@ -52,14 +52,14 @@ class _FournisseurCreatePageState extends State<FournisseurCreatePage> {
         boutique_id: await getBoutiqueId(),
         address_mail: address_mail.text,
         synchronise: 0);
-    if (widget.fournisseurId != "") {
+    if (widget.fournisseur.isNotEmpty) {
       await fournisseurUpdate(four);
       ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Fournisseur modifié avec succès')));
       Navigator.pushNamed(context, '/fournisseur');
     } else {
       await fournisseurInsert(four);
-      if (solde.text != "0") {
+     /*  if (solde.text != "0") {
         var reg = Reglement(
             id: const Uuid().v4(),
             user_id: await userCurrentId(),
@@ -76,7 +76,7 @@ class _FournisseurCreatePageState extends State<FournisseurCreatePage> {
             reference: '',
             synchronise: 0);
         await reglementInsert(reg);
-      }
+      } */
       ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Fournisseur enregistré avec succès')));
       Navigator.pushNamed(context, '/fournisseur');
@@ -84,7 +84,7 @@ class _FournisseurCreatePageState extends State<FournisseurCreatePage> {
   }
 
   void _loadData() async {
-    if (widget.fournisseurId != "") {
+    if (widget.fournisseur.isNotEmpty) {
       editForm();
     } else {
       var cod = await lastIdTable('fournisseurs', 'FRS');
@@ -96,7 +96,7 @@ class _FournisseurCreatePageState extends State<FournisseurCreatePage> {
   }
 
   void editForm() async {
-    var four = await fournisseurBy(widget.fournisseurId);
+    var four = widget.fournisseur;
     setState(() {
       code.text = four['code'] ?? "";
       denomination.text = four['denomination'] ?? "";

@@ -1,6 +1,7 @@
 import 'package:whataa/components/constant_function.dart';
 import 'package:whataa/controllers/client_controller.dart';
 import 'package:whataa/controllers/constant_controller.dart';
+import 'package:whataa/controllers/document_controller.dart';
 import 'package:whataa/controllers/ligne_document.dart';
 import 'package:whataa/controllers/user_controller.dart';
 import 'package:whataa/models/document.dart';
@@ -10,6 +11,7 @@ import 'package:whataa/views/ventes/exports/document.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
+import 'package:whataa/views/ventes/vente_helper.dart';
 
 class BCVenteIndexPage extends StatefulWidget {
   const BCVenteIndexPage({super.key});
@@ -27,7 +29,7 @@ class _BCVenteIndexPageState extends State<BCVenteIndexPage> {
   void loadData() async {
     int ofset = (pageNumber - 1) * pageSize;
     setState(() {
-      documents = documentClientByType(ofset, type: 21);
+      documents = ventePaginate(offset: ofset, type_doc: 21);
     });
   }
 
@@ -104,7 +106,6 @@ class _BCVenteIndexPageState extends State<BCVenteIndexPage> {
                             DataColumn(label: Text('N° Facture')),
                             DataColumn(label: Text('Date ')),
                             DataColumn(label: Text('Client')),
-                            DataColumn(label: Text('Article')),
                             DataColumn(label: Text('TVA')),
                             DataColumn(label: Text('AIRSI')),
                             DataColumn(label: Text('M.TTC')),
@@ -118,10 +119,8 @@ class _BCVenteIndexPageState extends State<BCVenteIndexPage> {
                                     DataCell(
                                         Text('${document['document_num']}')),
                                     DataCell(
-                                        Text('${document['document_date']}')),
-                                    DataCell(Text('${document['client']}')),
-                                    DataCell(
-                                        Text('${document['nombre_article']}')),
+                                        Text('${DateFormat('dd/MM/yyyy').format(DateTime.parse(document['document_date']))}')),
+                                    DataCell(Text('${document['denomination']}')),
                                     DataCell(Text(
                                         oCcy.format(document['montant_tva'] ?? 0))),
                                     DataCell(Text(
@@ -285,47 +284,7 @@ class _BCVenteIndexPageState extends State<BCVenteIndexPage> {
               ),
               TextButton(
                 onPressed: () async {
-                  var doc = await documentClientById(documentId: id);
-                  var docNew = Document(
-                      id: Uuid().v4(),
-                      user_id: await getUserId(),
-                      document_num: await numeroDocumentTable(22, 'BS'),
-                      type_doc: 22,
-                      nombre_article: doc['nombre_article'],
-                      montant_net: doc['montant_net'],
-                      montant_ttc: doc['montant_ttc'],
-                      montant_remise: doc['montant_remise'],
-                      montant_airsi: doc['montant_airsi'],
-                      montant_tva: doc['montant_tva'],
-                      fournisseur_id: "",
-                      doc_parent_id: id,
-                      client_id: doc['client_id'],
-                      document_date: doc['document_date'],
-                      depot_id: doc['depot_id'],
-                      boutique_id: await getBoutiqueId(),
-                      synchronise: 0);
-                  var docC = documentInsert(docNew);
-
-                  var lignes = await ligneDocumentById(documentId: id);
-                  for (var ligne in lignes) {
-                    var ligstoe = LigneDocument(
-                      id: Uuid().v4(),
-                      document_id: docNew.id,
-                      article_id: ligne.articleId,
-                      prix_achat_ttc: ligne.priceBuy,
-                      prix_vente_ttc: ligne.priceSeller,
-                      qte: ligne.qty,
-                      qte_mvt_stock: 0,
-                      taux_remise: ligne.tauxRemise,
-                      montant_ttc: ligne.priceSeller! * ligne.qty!,
-                      montant_net: ligne.total,
-                      montant_remise: ligne.montantRemise,
-                      achever: 1,
-                      synchronise: 0,
-                    );
-                    await ligneDocumentInsert(ligstoe);
-                  }
-                  await documentParent(id, docNew.id!);
+                 await approuveDocCusto(id,22);
 
                   Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => BCVenteIndexPage()));

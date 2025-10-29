@@ -1,3 +1,8 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:whataa/api/api_url.dart';
+import 'package:whataa/api/helper_function.dart';
 import 'package:whataa/components/ligneDoc_current.dart';
 import 'package:whataa/data_helpers/dbase_second.dart';
 import 'package:uuid/uuid.dart';
@@ -5,6 +10,45 @@ import 'package:whataa/models/document.dart';
 
 import '../models/reglement_documents.dart';
 import 'constant_controller.dart';
+
+
+Future<List<Map<String, dynamic>>> ventePaginate({
+  int offset = 0,
+  String search = "",
+  int type_doc=0
+}) async {
+  List<Map<String, dynamic>> data = [];
+  try {
+    String url="$venteURL?offset=${offset.toString()}&search=$search&type_doc=${type_doc.toString()}";
+    final resp = await http.get(
+      Uri.parse(url
+      ),
+      headers: await headerCustom(),
+    );
+    /* print(resp.body);
+    print(resp.statusCode); */
+    if (resp.statusCode == 200) {
+      final dataDecode = utf8.decode(resp.bodyBytes);
+      data =
+          (jsonDecode(dataDecode) as List)
+              .map((e) => e as Map<String, dynamic>)
+              .toList();
+    }
+    // print(resp.body);
+  } catch (e) {
+    print(e.toString());
+  }
+  return data;
+}
+
+
+
+
+
+
+
+
+
 /* 
 void showAlertCustomer(BuildContext context) async {
   List<Map<String, dynamic>> documents = [];

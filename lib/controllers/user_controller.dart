@@ -180,10 +180,18 @@ Future<List<Map<String, dynamic>>> usersAll(String search) async {
 }
 
 Future<bool> checkDatabaseExist() async {
-  /* final db = await DatabaseHelper.instance.database;
-  var datas = await db.rawQuery(''' SELECT COUNT(id) AS nbuser FROM users 
-   ''');
-  return int.parse(datas[0]['nbuser'].toString()) == 0 ? true : false; */
+  try {
+    final resp = await http.post(
+      Uri.parse(checkDatabaseURL),
+      headers: await headerCustom(),
+    );
+   // print(resp.body);
+    if (resp.statusCode == 200) {
+      return jsonDecode(resp.body)['statut'] as bool;
+    }
+  } catch (e) {
+    print(e.toString());
+  }
   return false;
 }
 

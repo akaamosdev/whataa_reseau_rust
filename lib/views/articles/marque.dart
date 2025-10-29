@@ -1,5 +1,7 @@
 import 'package:whataa/controllers/articles/famille.dart';
 import 'package:whataa/controllers/constant_controller.dart';
+import 'package:whataa/message_constant.dart';
+import 'package:whataa/models/api_response.dart';
 import 'package:whataa/models/article/famille.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
@@ -21,7 +23,7 @@ class _MarquePageState extends State<MarquePage> {
   bool edit = false;
   void defaultData() async {
     var ints = await lastId(famille);
-    var fam = await marques();
+    var fam = await getParams(famille);
     if (!edit) {
       setState(() {
         _name.text = '';
@@ -35,11 +37,10 @@ class _MarquePageState extends State<MarquePage> {
     });
   }
 
-  void editForm(String id) async {
-    var fam = await familleById(famille, id);
+  void editForm(dynamic fam) async {
     setState(() {
       edit = true;
-      _id = id;
+      _id = fam['id'];
       _code.text = fam['code'];
       _name.text = fam['name'];
     });
@@ -50,15 +51,14 @@ class _MarquePageState extends State<MarquePage> {
     var uuid = edit ? _id : Uuid().v4();
     var famil =
         Famille(id: uuid,compagny_id:  await getCompagnyId(), code: _code.text, name: _name.text, synchronise: 0);
-    int fami;
+    ApiResponse fami=ApiResponse();
     if (!edit) {
-      fami = await familleInsert(famil, famille);
+      fami = await insertDataParam(famil, famille);
     } else {
-      fami = await familleUpdate(famil, famille);
+      fami = await updateDataParam(famil, famille);
     }
-    if (fami != 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: const Text('Elément enregistré avec succès')));
+    if (fami.data != null) {
+      msgScafold(context, fami.data.toString());
       defaultData();
       Navigator.of(context).pop();
     } else {

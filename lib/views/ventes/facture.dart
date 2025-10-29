@@ -2,6 +2,7 @@ import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
 import 'package:whataa/components/constant_function.dart';
 import 'package:whataa/controllers/client_controller.dart';
+import 'package:whataa/controllers/document_controller.dart';
 import 'package:whataa/controllers/function_statistic.dart';
 import 'package:whataa/models/document.dart';
 import 'package:whataa/views/ticket/facture.dart';
@@ -27,7 +28,7 @@ class _FAClientIndexPageState extends State<FAClientIndexPage> {
   void loadData() async {
     int ofset = (pageNumber - 1) * pageSize;
     setState(() {
-      documents = documentClientByType(ofset, type: 2);
+      documents = ventePaginate(offset: ofset, type_doc: 2);
     });
   }
 
@@ -104,190 +105,187 @@ class _FAClientIndexPageState extends State<FAClientIndexPage> {
                         return Text("Error : ${snapshot.error}");
                       } else {
                         dataLenght = snapshot.data!.length;
-                        return DataTable(
-                          columnSpacing: 35,
-                          columns: const [
-                            DataColumn(label: Text('N° Facture')),
-                            DataColumn(label: Text('Date ')),
-                            DataColumn(label: Text('Client')),
-                            DataColumn(label: Text('Article')),
-                            DataColumn(label: Text('TVA')),
-                            DataColumn(label: Text('M.TTC')),
-                            DataColumn(label: Text('Remise')),
-                            DataColumn(label: Text('M.Net')),
-                            DataColumn(label: Text('Payé')),
-                            DataColumn(label: Text('Reste')),
-                            DataColumn(label: Text('Statut')),
-                            DataColumn(label: Text('Action')),
-                          ],
-                          rows:
-                              snapshot.data!.map((document) {
-                                return DataRow(
-                                  cells: [
-                                    DataCell(
-                                      Text('${document['document_num']}'),
-                                    ),
-                                    DataCell(
-                                      Text(
-                                        '${formatDate(document['document_date'])}',
+                        return SizedBox(
+                          width: double.infinity,
+                          child: DataTable(
+                            columnSpacing: 35,
+                            columns: const [
+                              DataColumn(label: Text('N° Facture')),
+                              DataColumn(label: Text('Date ')),
+                              DataColumn(label: Text('Client')),
+                              DataColumn(label: Text('TVA')),
+                              DataColumn(label: Text('M.TTC')),
+                              DataColumn(label: Text('Remise')),
+                              DataColumn(label: Text('M.Net')),
+                              DataColumn(label: Text('Payé')),
+                              DataColumn(label: Text('Reste')),
+                              DataColumn(label: Text('Statut')),
+                              DataColumn(label: Text('Action')),
+                            ],
+                            rows:
+                                snapshot.data!.map((document) {
+                                  return DataRow(
+                                    cells: [
+                                      DataCell(
+                                        Text('${document['document_num']}'),
                                       ),
-                                    ),
-                                    DataCell(Text('${document['client']}')),
-                                    DataCell(
-                                      Text('${document['nombre_article']}'),
-                                    ),
-                                    DataCell(
-                                      Text(
-                                        oCcy.format(
-                                          document['montant_tva'] ?? 0,
+                                      DataCell(
+                                        Text(
+                                          '${formatDate(document['document_date'])}',
                                         ),
                                       ),
-                                    ),
-                                    DataCell(
-                                      Text(
-                                        oCcy.format(
-                                          document['montant_ttc'] ?? 0,
+                                      DataCell(Text('${document['denomination']}')),
+                                      DataCell(
+                                        Text(
+                                          oCcy.format(
+                                            document['montant_tva'] ?? 0,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                    DataCell(
-                                      Text(
-                                        oCcy.format(
-                                          document['montant_remise'] ?? 0,
+                                      DataCell(
+                                        Text(
+                                          oCcy.format(
+                                            document['montant_ttc'] ?? 0,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                    DataCell(
-                                      Text(
-                                        oCcy.format(
-                                          document['montant_net'] ?? 0,
+                                      DataCell(
+                                        Text(
+                                          oCcy.format(
+                                            document['montant_remise'] ?? 0,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                    DataCell(
-                                      Text(oCcy.format(document['paye'] ?? 0)),
-                                    ),
-                                    DataCell(
-                                      Text(oCcy.format(document['reste'] ?? 0)),
-                                    ),
-                                    DataCell(
-                                      document['reste'] == 0
-                                          ? const Text(
-                                            "Soldé",
-                                            style: TextStyle(
-                                              color: Colors.green,
+                                      DataCell(
+                                        Text(
+                                          oCcy.format(
+                                            document['montant_net'] ?? 0,
+                                          ),
+                                        ),
+                                      ),
+                                      DataCell(
+                                        Text(oCcy.format(document['paye'] ?? 0)),
+                                      ),
+                                      DataCell(
+                                        Text(oCcy.format(document['reste'] ?? 0)),
+                                      ),
+                                      DataCell(
+                                        document['reste'] == 0
+                                            ? const Text(
+                                              "Soldé",
+                                              style: TextStyle(
+                                                color: Colors.green,
+                                              ),
+                                            )
+                                            : const Text(
+                                              "Non Soldé",
+                                              style: TextStyle(color: Colors.red),
                                             ),
-                                          )
-                                          : const Text(
-                                            "Non Soldé",
-                                            style: TextStyle(color: Colors.red),
-                                          ),
-                                    ),
-                                    DataCell(
-                                      Row(
-                                        children: [
-                                          PopupMenuButton<String>(
-                                            elevation: 0,
-                                            onSelected: (value) async {
-                                              // Action lorsqu'on clique sur un élément
-                                              if (value == 'a4') {
-                                                Navigator.of(context).push(
-                                                  MaterialPageRoute(
-                                                    builder:
-                                                        (_) =>
-                                                        //ModelFactureVente()
-                                                        PdfDocumentVentePage(
-                                                          documentId:
-                                                              document['id'],
-                                                        ),
-                                                  ),
-                                                );
-                                              } else if (value == 'ticket') {
-                                                if (document['montant_client']!=null) {
-                                                  await Printing.layoutPdf(
-                                                  onLayout:
-                                                      (
-                                                        PdfPageFormat format,
-                                                      ) async =>
-                                                          await ticketFacture(
-                                                            document['id']),
-                                                );
-                                                }else{
-                                                  msgScalfold(context, "Facture non réglé");
-                                                }
-                                                
-                                              }
-                                            },
-                                            itemBuilder:
-                                                (BuildContext context) => [
-                                                  const PopupMenuItem<String>(
-                                                    value: 'a4',
-                                                    child: Text(
-                                                      'Impression A4',
-                                                    ),
-                                                  ),
-                                                  const PopupMenuItem<String>(
-                                                    value: 'ticket',
-                                                    child: Text('Ticket'),
-                                                  ),
-                                                ],
-                                          ),
-
-                                          ///////
-                                          document['reste'] != 0 &&
-                                                  document['comptabilise'] ==
-                                                      null
-                                              ? Row(
-                                                children: [
-                                                  IconButton(
-                                                    tooltip: "Editer",
-                                                    icon: const Icon(
-                                                      Icons.edit,
-                                                      color: Colors.black,
-                                                    ),
-                                                    onPressed: () {
-                                                      Navigator.of(
-                                                        context,
-                                                      ).push(
-                                                        MaterialPageRoute(
-                                                          builder:
-                                                              (
-                                                                _,
-                                                              ) => CreateVenteDocumentPage(
-                                                                typeDoc: 2,
-                                                                documentId:
-                                                                    document['id'],
-                                                                typeDocument:
-                                                                    "Facture client",
-                                                              ),
-                                                        ),
-                                                      );
-                                                    },
-                                                  ),
-                                                  IconButton(
-                                                    tooltip:
-                                                        "Supprimer document",
-                                                    icon: const Icon(
-                                                      Icons.delete,
-                                                      color: Colors.red,
-                                                    ),
-                                                    onPressed: () {
-                                                      confirmeDelete(
-                                                        context,
-                                                        document['id'],
-                                                        loadData,
-                                                      );
-                                                    },
-                                                  ),
-                                                ],
-                                              )
-                                              : const SizedBox(),
-                                        ],
                                       ),
-                                    ),
-                                  ],
-                                );
-                              }).toList(),
+                                      DataCell(
+                                        Row(
+                                          children: [
+                                            PopupMenuButton<String>(
+                                              elevation: 0,
+                                              onSelected: (value) async {
+                                                // Action lorsqu'on clique sur un élément
+                                                if (value == 'a4') {
+                                                  Navigator.of(context).push(
+                                                    MaterialPageRoute(
+                                                      builder:
+                                                          (_) =>
+                                                          //ModelFactureVente()
+                                                          PdfDocumentVentePage(
+                                                            documentId:
+                                                                document['id'],
+                                                          ),
+                                                    ),
+                                                  );
+                                                } else if (value == 'ticket') {
+                                                  if (document['montant_client']!=null) {
+                                                    await Printing.layoutPdf(
+                                                    onLayout:
+                                                        (
+                                                          PdfPageFormat format,
+                                                        ) async =>
+                                                            await ticketFacture(
+                                                              document['id']),
+                                                  );
+                                                  }else{
+                                                    msgScalfold(context, "Facture non réglé");
+                                                  }
+                                                  
+                                                }
+                                              },
+                                              itemBuilder:
+                                                  (BuildContext context) => [
+                                                    const PopupMenuItem<String>(
+                                                      value: 'a4',
+                                                      child: Text(
+                                                        'Impression A4',
+                                                      ),
+                                                    ),
+                                                    const PopupMenuItem<String>(
+                                                      value: 'ticket',
+                                                      child: Text('Ticket'),
+                                                    ),
+                                                  ],
+                                            ),
+                          
+                                            ///////
+                                            document['reste'] != 0
+                                                ? Row(
+                                                  children: [
+                                                    IconButton(
+                                                      tooltip: "Editer ${document['id']}",
+                                                      icon: const Icon(
+                                                        Icons.edit,
+                                                        color: Colors.black,
+                                                      ),
+                                                      onPressed: () {
+                                                        Navigator.of(
+                                                          context,
+                                                        ).push(
+                                                          MaterialPageRoute(
+                                                            builder:
+                                                                (
+                                                                  _,
+                                                                ) => CreateVenteDocumentPage(
+                                                                  typeDoc: 2,
+                                                                  documentId:
+                                                                      document['id'],
+                                                                  typeDocument:
+                                                                      "Facture client",
+                                                                ),
+                                                          ),
+                                                        );
+                                                      },
+                                                    ),
+                                                    IconButton(
+                                                      tooltip:
+                                                          "Supprimer document",
+                                                      icon: const Icon(
+                                                        Icons.delete,
+                                                        color: Colors.red,
+                                                      ),
+                                                      onPressed: () {
+                                                        confirmeDelete(
+                                                          context,
+                                                          document['id'],
+                                                          loadData,
+                                                        );
+                                                      },
+                                                    ),
+                                                  ],
+                                                )
+                                                : const SizedBox(),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                }).toList(),
+                          ),
                         );
                       }
                     },

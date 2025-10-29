@@ -168,7 +168,7 @@ Document document = Document(
     if (docAttentCurrent.isNotEmpty) {
       await documentDelete(docAttentCurrent['id']);
     }
-    await saveDocumentWithLignes(document, lignes);
+   // await saveDocumentWithLignes(document, lignes);
     if (attente == 0) {
       var regleInfo = {
         'docId': document.id,

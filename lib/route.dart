@@ -40,8 +40,7 @@ final Map<String, WidgetBuilder> routes = {
   '/achats/bc': (context) => BCFournisseurIndexPage(),
   '/client': (context) => ClientPage(),
   '/create/produit': (context) => CreateArticle(
-        articleId: "",
-        article_boutiq_id: "",
+        article: {},
       ),
   '/mode-paiement': (context) => ModePaiementPage(),
   '/caisse': (context) => ClientPage(),

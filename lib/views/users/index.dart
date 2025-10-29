@@ -39,8 +39,7 @@ class _UserIndexPageState extends State<UserIndexPage> {
     });
   }
 
-  void editForm(String id) async {
-    var use = await familleById("users", id);
+  void editForm(dynamic use) async {
     setState(() {
       edit = true;
       name.text = use['name'];
@@ -180,8 +179,8 @@ class _UserIndexPageState extends State<UserIndexPage> {
                                           ),
                                           onPressed: () async {
                                             if (user['artId'] == null) {
-                                              confirmeTable(context, "users",
-                                                  user['id'], famillePaginate);
+                                              /* confirmeTable(context, "users",
+                                                  user['id'], famillePaginate); */
                                             } else {
                                               ScaffoldMessenger.of(context)
                                                   .showSnackBar(const SnackBar(

@@ -1,12 +1,17 @@
+import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:http/http.dart' as http;
+import 'package:whataa/api/api_url.dart';
+import 'package:whataa/api/helper_function.dart';
 import 'package:whataa/components/constant_function.dart';
 import 'package:whataa/controllers/articles/famille.dart';
 import 'package:whataa/controllers/ligne_document.dart';
 import 'package:whataa/controllers/user_controller.dart';
 import 'package:whataa/data_helpers/dbase_second.dart';
+import 'package:whataa/models/api_response.dart';
 import 'package:whataa/models/article/famille.dart';
 import 'package:whataa/models/article/marque.dart';
 import 'package:whataa/models/article/sous_famille.dart';
@@ -26,11 +31,72 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:uuid/uuid.dart';
-
-import '../models/article/prix_article.dart';
 import 'article_controller.dart';
+
+Future<ApiResponse> insertDataApi(model,String url) async {
+ ApiResponse api_r = ApiResponse();
+  try {
+    Map<String, dynamic> data = model.toMap();
+    final response = await http.post(
+      headers: await headerCustom(),
+      Uri.parse(url),
+      body: jsonEncode(data),
+    );  
+   // print(response.body);
+    if (response.statusCode == 201 || response.statusCode == 200) {
+      final dataRep = utf8.decode(response.bodyBytes);
+      api_r.data = jsonDecode(dataRep)['message'];
+    } else {
+      api_r.error = "Error serveur";
+    }
+  } catch (e) {
+    api_r.error = e.toString();
+  }
+  return api_r;
+}
+Future<ApiResponse> updateDataApi(model,String url) async {
+ ApiResponse api_r = ApiResponse();
+  try {
+    Map<String, dynamic> data = model.toMap();
+    final response = await http.put(
+      headers: await headerCustom(),
+      Uri.parse(url),
+      body: jsonEncode(data),
+    );
+    if (response.statusCode == 201 || response.statusCode == 200) {
+      final dataRep = utf8.decode(response.bodyBytes);
+      api_r.data = jsonDecode(dataRep)['message'];
+    } else {
+      api_r.error = "Error serveur";
+    }
+  } catch (e) {
+    api_r.error = e.toString();
+  }
+  return api_r;
+}
+Future<ApiResponse> soldeInitial(model) async {
+ ApiResponse api_r = ApiResponse();
+  try {
+    Map<String, dynamic> data = model.toMap();
+    final response = await http.post(
+      headers: await headerCustom(),
+      Uri.parse(soldeInitialURL),
+      body: jsonEncode(data),
+    );  
+    print(response.statusCode);
+    print(response.body);
+    if (response.statusCode == 201 || response.statusCode == 200) {
+      final dataRep = utf8.decode(response.bodyBytes);
+      api_r.data = jsonDecode(dataRep)['message'];
+    } else {
+      api_r.error = "Error serveur";
+    }
+  } catch (e) {
+    api_r.error = e.toString();
+  }
+  return api_r;
+}
 
 //insert datas web
 Future<int> insertDataWeb(var model, String table) async {
@@ -505,7 +571,7 @@ Future<String> getCompagnyId() async {
 Future<String> getBoutiqueId() async {
   SharedPreferences pref = await SharedPreferences.getInstance();
   return pref.getStringList("user") != null
-      ? pref.getStringList("user")![5]
+      ? pref.getStringList("user")![3]
       : "";
 }
 
@@ -517,8 +583,17 @@ Future<String> getlastSync() async {
 }
 
 Future<String> getdepotDefautId() async {
-  var depots = await depotAllByDefaut();
-  return depots.first['id'];
+  SharedPreferences pref = await SharedPreferences.getInstance();
+  return pref.getString("depotId")??"";
+}
+//get
+Future<String> getCaisseDefautId() async {
+  SharedPreferences pref = await SharedPreferences.getInstance();
+  return pref.getString("caisse_id")??"";
+}
+Future<String> getModePaiementDefautId() async {
+  SharedPreferences pref = await SharedPreferences.getInstance();
+  return pref.getString("modePaimentID")??"";
 }
 
 Future<double> getCompagnyTva() async {
@@ -531,12 +606,7 @@ Future<double> getCompagnyAirsi() async {
   return double.parse(pref.getStringList("compagny")![2]);
 }
 
-//7
-/* String numberToWords(int number) {
-  var numToWordsInstance = NumToWords(locale: Locale('fr', 'FR')); // French locale
-  return numToWordsInstance.convert(number);
-} */
-//
+
 //get datas
 Future<List<Map<String, dynamic>>> attenteDocuments() async {
 /*   final db = await DatabaseHelper.instance.database;
@@ -555,6 +625,7 @@ Future<List<Map<String, dynamic>>> attenteDocuments() async {
 Document documentFormat(Map<String, dynamic> doc) {
   return Document(
     id: doc['id'],
+    user_id: doc['user_id'],
     document_num: doc['document_num'],
     fournisseur_id: doc['fournisseur_id'],
     client_id: doc['client_id'],
@@ -670,7 +741,7 @@ Future<void> storeDataDefault(Compagny comp, Boutique boutiq) async {
     id: Uuid().v4(),
     code: "SOUS0001",
     name: "Defaut",
-    familleId: famil.id,
+    famille_id: famil.id,
     synchronise: 0,
   );
   await constantInsert(sousF, "sous_familles");
@@ -729,6 +800,11 @@ Future<void> storeDataDefault(Compagny comp, Boutique boutiq) async {
   );
   await constantInsert(typeD, 'type_depenses');
   await pref.setInt("saleNegative", 0);
+
+  //
+ await pref.setString("uniteId", unite.id!);
+ await pref.setString("marqueId", marque.id!);
+ await pref.setString("sousFamilleId", sousF.id!);
 }
 
 //

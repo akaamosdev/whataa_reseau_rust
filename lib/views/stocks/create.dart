@@ -297,7 +297,7 @@ class _CreateStockPageState extends State<CreateStockPage> {
     if (widget.documentId != "") {
       await resetLigneDocuments(documentId: widget.documentId);
     }
-    await saveDocumentWithLignes(doc, ligs);
+ //   await saveDocumentWithLignes(doc, ligs);
 
     switch (widget.typeDoc) {
       case 31:

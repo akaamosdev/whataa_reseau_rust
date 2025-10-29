@@ -1,7 +1,7 @@
 import 'dart:math';
 
+import 'package:intl/intl.dart';
 import 'package:whataa/controllers/articles/famille.dart';
-import 'package:whataa/data_helpers/dbase_second.dart';
 import 'package:whataa/models/depot.dart';
 import 'package:excel/excel.dart';
 import 'package:file_picker/file_picker.dart';
@@ -14,16 +14,15 @@ import '../controllers/article_controller.dart';
 import '../controllers/constant_controller.dart';
 import '../models/article/article.dart';
 import '../models/article/famille.dart';
-import '../models/article/prix_article.dart';
 import '../models/article/sous_famille.dart';
 
 Future<String> lastIdTable(String table, String prefix) async {
   var ints = await lastId(table);
-  return '$prefix${ints.toString().padLeft(6, '0')}';
+  return '$prefix${ints.toString().padLeft(8, '0')}';
 }
 
 Future<String> getDateNow() async {
-  return '${DateTime.now().year}-${DateTime.now().month > 9 ? DateTime.now().month : '0${DateTime.now().month}'}-${DateTime.now().day > 9 ? DateTime.now().day : '0${DateTime.now().day}'}';
+  return DateFormat("yyyy-MM-dd").format(DateTime.now());
 }
 
 //num_doc
@@ -34,17 +33,11 @@ Future<String> documentNum(String prefix) async {
 
 //
 Future<String> numeroDocumentTable(int type, String prefix) async {
-  var ints = await lastDocunId(type);
+  var ints = await lastId("documents",type_doc: type);
   return '$prefix${ints.toString().padLeft(7, '0')}';
 }
 
-Future<int> lastDocunId(int type) async {
-  /* final db = await DatabaseHelper.instance.database;
-  var count = await db.rawQuery(
-      ''' SELECT COUNT(*) AS counts FROM documents WHERE type_doc=$type ''');
-  return int.parse(count[0]['counts'].toString()) + 1; */
-   return 0;
-}
+
 
 Color violet = Color(0xFF262262);
 TextStyle styleHome =
@@ -83,15 +76,15 @@ void uploadNextData(BuildContext context) async {
                     code: 'FA',
                     name: row[1]!.value.toString(),
                     synchronise: 0);
-                await familleInsert(famil, "familles");
+                await insertDataParam(famil, "familles");
                 var sousFamil = SousFamille(
                     id: const Uuid().v4(),
                     code: 'SOUF',
                     name: row[1]!.value.toString(),
-                    familleId: famil.id,
+                    famille_id: famil.id,
                     synchronise: 0);
                 sousFamilleId = sousFamil.id!;
-                await familleInsert(sousFamil, "sous_familles");
+               // await familleInsert(sousFamil, "sous_familles");
               } else {
                 var sousFamilles =
                     await sousFamilleByFamille("sous_familles", famille['id']);
@@ -100,10 +93,10 @@ void uploadNextData(BuildContext context) async {
                       id: const Uuid().v4(),
                       code: 'SOUF',
                       name: row[1]!.value.toString(),
-                      familleId: famille['id'],
+                      famille_id: famille['id'],
                       synchronise: 0);
                   sousFamilleId = sousFamil.id!;
-                  await familleInsert(sousFamil, "sous_familles");
+                 // await familleInsert(sousFamil, "sous_familles");
                 } else {
                   sousFamilleId = sousFamilles['id'];
                 }
@@ -126,24 +119,18 @@ void uploadNextData(BuildContext context) async {
               marque_id: marq.first['id'],
               unite_id: unite.first['id'],
               is_stock: 1,
-              image: "",
-              compagny_id: await getCompagnyId(),
-              alert_stock: 5,
-              synchronise: 0,
-            );
-            var prixBouti = ArticleBoutique(
-                id: Uuid().v4(),
-                article_id: article.id,
-                boutique_id: await getBoutiqueId(),
-                price_buy: 0,
+               price_buy: 0,
                 price_seller: row[3] != null
                     ? double.tryParse(
                         row[3]!.value.toString().replaceAll(' ', ''))
                     : 0,
-                synchronise: 0);
+              image: "",
+              boutique_id: await getBoutiqueId(),
+              alert_stock: 5,
+              stock: 0,
+              synchronise: 0,
+            );
             await articleInsert(article);
-
-            await constantInsert(prixBouti, 'article_boutiques');
             var dep = await familleByName("depots", row[5]!.value.toString());
             var depotId;
             if (dep.isEmpty) {
@@ -162,7 +149,7 @@ void uploadNextData(BuildContext context) async {
 
             if (row[4] != null) {
               storeStock(article.id!, double.parse(row[4]!.value.toString()),
-                  prixBouti.price_buy!,prixBouti.price_seller!,
+                  article.price_buy!,article.price_seller!,
                   depotId: depotId);
             }
           }

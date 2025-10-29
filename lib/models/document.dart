@@ -11,7 +11,7 @@ class Document {
   String? id;
   String? user_id;
   String? document_num;
-  String fournisseur_id;
+  String? fournisseur_id;
   String? doc_fils_id;
   String? doc_parent_id;
   String client_id;
@@ -32,10 +32,11 @@ class Document {
   int? regler;
   int? synchronise;
   String? client;
+  bool? is_edit;
 
   Document(
       {this.id,
-      this.user_id,
+      required this.user_id,
       this.document_num,
       required this.fournisseur_id,
       this.doc_fils_id,
@@ -57,36 +58,41 @@ class Document {
       this.attente,
       this.regler,
       this.synchronise,
-      this.client});
+      this.client,
+      this.is_edit
+      });
   Map<String, dynamic> toMap() {
     return <String, dynamic>{
       "id": id,
       "user_id": user_id,
       "document_num": document_num,
       "fournisseur_id": fournisseur_id,
+      "doc_fils_id": doc_fils_id??"",
+      "doc_parent_id": doc_parent_id??"",
       "client_id": client_id,
       "document_date": document_date,
       "depot_id": depot_id,
-      "commentaire": commentaire,
+      "commentaire": commentaire??"",
       "type_doc": type_doc,
       "nombre_article": nombre_article,
       "montant_ttc": montant_ttc,
       "montant_net": montant_net,
-      "taux_remise": taux_remise,
-      "montant_remise": montant_remise,
-      "montant_tva": montant_tva,
-      "montant_airsi": montant_airsi,
-      "montant_client": montant_client,
+      "taux_remise": taux_remise ?? 0,
+      "montant_remise": montant_remise?? 0,
+      "montant_tva": montant_tva ?? 0,
+      "montant_airsi": montant_airsi ?? 0,
+      "montant_client": montant_client ?? 0,
       "boutique_id": boutique_id,
-      "attente": attente,
+      "attente": attente ?? 0,
       "synchronise": synchronise,
-      "regler": regler,
+      "regler": regler ?? 0,
+      "is_edit": is_edit ?? false,
       "created_at": DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.now())
     };
   }
 
   //convert to json
-  factory Document.fromJson(Map<String, dynamic> json) {
+ /*  factory Document.fromJson(Map<String, dynamic> json) {
     return Document(
       id: json['document']['id'],
       document_num: json['document']['document_num'],
@@ -109,7 +115,7 @@ class Document {
       regler: json['document']['regler'],
       client: json['document']['client'],
     );
-  }
+  } */
 }
 
 //

@@ -46,11 +46,10 @@ class _CaissePageState extends State<CaissePage> {
     });
   }
 
-  void editForm(String id) async {
-    var fam = await familleById(famille, id);
+  void editForm(dynamic fam) async {
     setState(() {
       edit = true;
-      _id = id;
+      _id = fam["id"];
       _code.text = fam['code'];
       _name.text = fam['name'];
     });
@@ -66,11 +65,11 @@ class _CaissePageState extends State<CaissePage> {
         boutique_id: await getBoutiqueId(),
         statut: 0,
         synchronise: 0);
-    int fami;
+    int fami=0;
     if (!edit) {
-      fami = await familleInsert(famil, famille);
+     // fami = await familleInsert(famil, famille);
     } else {
-      fami = await familleUpdate(famil, famille);
+     // fami = await familleUpdate(famil, famille);
     }
     if (fami != 0) {
       ScaffoldMessenger.of(context).showSnackBar(

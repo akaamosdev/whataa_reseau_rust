@@ -74,12 +74,12 @@ class _IndexPageState extends State<IndexPage> {
               previousValue + (element['mtn_dps'] ?? 0)); */
       nbArticle =0;// article['countT'];
       nbClient =0;// client['countT'];
-      expentMonth = expense['depense'] != null
+      /* expentMonth = expense['depense'] != null
           ? double.parse(expense['depense'].toString())
           : 0;
       stock = stocksGloba["stock"] != null
           ? double.parse(stocksGloba["stock"].toString())
-          : 0;
+          : 0; */
       detteFournisseur = dette;
       creance = crean;
       solde = sold;
@@ -87,8 +87,8 @@ class _IndexPageState extends State<IndexPage> {
       caVente = ca[1];
       marge = ca[2];
       nbsession = nbse;
-      achatMonths=double.parse(achatMonth['achat'].toString());
-      venteMonths=double.parse(vente['vente'].toString());
+     // achatMonths=double.parse(achatMonth['achat'].toString());
+    //  venteMonths=double.parse(vente['vente'].toString());
       //ad
       margeMonth=0.0;depenseMonth=0;
     });

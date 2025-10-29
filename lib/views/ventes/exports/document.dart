@@ -38,7 +38,8 @@ class _PdfDocumentVentePageState extends State<PdfDocumentVentePage> {
     var id = await getCompagnyId();
     var compa = await constantById("compagnies", id);
 
-    var doc = await documentClientById(documentId: widget.documentId);
+    var docs = await documentClientById(documentId: id);
+                 var doc=docs[0];
     String type = "";
     switch (doc['type_doc']) {
       case 21:

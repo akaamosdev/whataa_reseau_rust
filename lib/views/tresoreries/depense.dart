@@ -85,12 +85,11 @@ class _DepenseIndexPageState extends State<DepenseIndexPage> {
     });
   }
 
-  void editForm(String id) async {
-    var fam = await familleById(famille, id);
+  void editForm(dynamic fam) async {
 
     setState(() {
       edit = true;
-      _id = id;
+      _id = fam['id'];
       _code.text = fam['code'];
       dateDepense.text = fam['date_depense'];
       type_depense_id = fam['type_depense_id'];
@@ -115,12 +114,12 @@ class _DepenseIndexPageState extends State<DepenseIndexPage> {
         ref_piece: refPiece.text,
         synchronise: 0,
         mode_paiement_id: mode_paiement_id);
-    int fami;
+    int fami=0;
     if (!edit) {
-      fami = await familleInsert(famil, famille);
+      //fami = await familleInsert(famil, famille);
     } else {
       edit = true;
-      fami = await familleUpdate(famil, famille);
+      //fami = await familleUpdate(famil, famille);
     }
     if (fami != 0) {
       ScaffoldMessenger.of(context).showSnackBar(

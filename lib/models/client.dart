@@ -15,6 +15,7 @@ class Client {
   String? faxe;
   String? address_mail;
   String? boutique_id;
+  double? solde_initial;
   int? synchronise;
 
   Client(
@@ -31,6 +32,7 @@ class Client {
       this.faxe,
       required this.address_mail,
       required this.boutique_id,
+      this.solde_initial,
       required this.synchronise});
 
   Map<String, dynamic> toMap() {
@@ -63,44 +65,4 @@ Future<List<Map<String, dynamic>>> clientSearch(String search) async {
     return [];
 }
 
-Future<List<Map<String, dynamic>>> clientPaginate(
-    int offset, String search) async {
-/*   final db = await DatabaseHelper.instance.database;
-  var datas = db.rawQuery('''
-  SELECT clients.*, count_documents.nb_document AS nb_document,
-    COALESCE(t_documents.montant_net,0) - COALESCE(t_reglements.montant,0)-
-    COALESCE(retours.sum_retour,0) AS solde 
 
-  FROM clients 
-    LEFT JOIN (
-    SELECT COUNT(*) AS nbId, client_id, SUM(montant_net) AS montant_net FROM documents
-    WHERE documents.type_doc = 2
-    GROUP BY client_id
-  ) AS t_documents ON t_documents.client_id=clients.id 
-
-LEFT JOIN (
-    SELECT client_id, SUM(montant_net) AS sum_retour FROM documents retours
-    WHERE retours.type_doc = 23
-    GROUP BY client_id
-  ) AS retours ON retours.client_id=clients.id 
-
-  LEFT JOIN (
-    SELECT client_id, SUM(montant) AS montant
-    FROM reglements
-    GROUP BY client_id
-  ) AS t_reglements ON t_reglements.client_id=clients.id 
-
-  LEFT JOIN (
-      SELECT client_id, COUNT(*) AS nb_document 
-      FROM documents
-      GROUP BY client_id
-    ) AS count_documents ON count_documents.client_id=clients.id 
-
-  WHERE code LIKE '%$search%' OR ( denomination LIKE '%$search%' OR phone_mobil LIKE '%$search%')
-  GROUP BY clients.id
-ORDER BY clients.code DESC
-  LIMIT 25 OFFSET $offset 
-    ''');
-  return datas; */
-    return [];
-}

@@ -4,6 +4,8 @@ import 'package:whataa/components/widget.dart';
 import 'package:whataa/controllers/articles/famille.dart';
 import 'package:whataa/controllers/articles/sous_famille.dart';
 import 'package:whataa/controllers/constant_controller.dart';
+import 'package:whataa/message_constant.dart';
+import 'package:whataa/models/api_response.dart';
 import 'package:whataa/models/article/sous_famille.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
@@ -22,11 +24,11 @@ class _SousFamilleIndexPageState extends State<SousFamilleIndexPage> {
   List<Map<String, dynamic>> sous_familles = [];
   String _id = '', sous_famille = 'sous_familles', familleId = "";
   late List<Map<String, dynamic>> familles = [
-    {'': 'Choisir'}
+    {'id': '',"name":"choisir"}
   ];
   bool edit = false;
   void _getData() async {
-    var famil = await familleAll('familles');
+    var famil = await getParams('familles');
     setState(() {
       familles.addAll(famil);
     });
@@ -34,7 +36,7 @@ class _SousFamilleIndexPageState extends State<SousFamilleIndexPage> {
 
   void defaultData() async {
     var ints = await lastId(sous_famille);
-    var fam = await sousFamilles();
+    var fam = await sousFamilleAll();
     sous_familles = [];
     setState(() {
       sous_familles.addAll(fam);
@@ -45,11 +47,10 @@ class _SousFamilleIndexPageState extends State<SousFamilleIndexPage> {
     });
   }
 
-  void editForm(String id) async {
-    var fam = await familleById(sous_famille, id);
+  void editForm(dynamic fam) async {
     setState(() {
       edit = true;
-      _id = id;
+      _id = fam["id"];
       _code.text = fam['code'];
       _name.text = fam['name'];
       familleId = fam['famille_id'];
@@ -63,17 +64,16 @@ class _SousFamilleIndexPageState extends State<SousFamilleIndexPage> {
         id: uuid,
         code: _code.text,
         name: _name.text,
-        familleId: familleId,
+        famille_id: familleId,
         synchronise: 0);
-    int fami;
+    ApiResponse fami=ApiResponse();
     if (!edit) {
-      fami = await familleInsert(famil, sous_famille);
+      fami = await sousFamilleInsert(famil);
     } else {
-      fami = await familleUpdate(famil, sous_famille);
+      fami = await sousFamilleUpdate(famil);
     }
-    if (fami != 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: const Text('Elément enregistré avec succès')));
+    if (fami.data != null) {
+      msgScafold(context, fami.data.toString());
       defaultData();
       Navigator.of(context).pop();
     } else {
@@ -84,7 +84,6 @@ class _SousFamilleIndexPageState extends State<SousFamilleIndexPage> {
 
   @override
   void initState() {
-    // TODO: implement initState
     defaultData();
     _getData();
     super.initState();
@@ -152,7 +151,7 @@ class _SousFamilleIndexPageState extends State<SousFamilleIndexPage> {
                                   color: Colors.black,
                                 ),
                                 onPressed: () {
-                                  editForm(sous_familles[index]['id']);
+                                  editForm(sous_familles[index]);
                                 },
                               ),
                               IconButton(

@@ -350,7 +350,7 @@ class _BCFournisseurCreatePageState extends State<BCFournisseurCreatePage> {
     if (widget.documentId != "") {
       await resetLigneDocuments(documentId: widget.documentId);
     }
-    await saveDocumentWithLignes(doc, ligs);
+   // await saveDocumentWithLignes(doc, ligs);
 
     if (double.parse(montantReg.text) > 0 &&
         formRegKey.currentState!.validate()) {

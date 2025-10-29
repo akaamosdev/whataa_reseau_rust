@@ -11,8 +11,23 @@ class LigneDocCu {
   double? montantRemise;
   double? total;
   int? isStock;
-  int ? changePrice;//1 si le prix a changé
+  double? stockDispo;
+  int? changePrice; //1 si le prix a changé
 
-  LigneDocCu({this.articleId,this.article,this.code,this.codeBar,this.unite,this.qty,this.tauxRemise,this.montantRemise,this.priceBuy,this.priceSeller,this.total,required this.isStock,this.changePrice});
-  
+  LigneDocCu({
+    this.articleId,
+    this.article,
+    this.code,
+    this.codeBar,
+    this.unite,
+    this.qty,
+    this.tauxRemise,
+    this.montantRemise,
+    this.priceBuy,
+    this.priceSeller,
+    this.total,
+    this.stockDispo,
+    required this.isStock,
+    this.changePrice,
+  });
 }

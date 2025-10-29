@@ -1,4 +1,6 @@
+import 'package:whataa/api/helper_function.dart';
 import 'package:whataa/controllers/articles/famille.dart';
+import 'package:whataa/message_constant.dart';
 import 'package:whataa/models/article/article.dart';
 import 'package:whataa/models/article/famille.dart';
 import 'package:whataa/models/article/sous_famille.dart';
@@ -14,8 +16,6 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
-
-import '../../models/article/prix_article.dart';
 
 class ProductPage extends StatefulWidget {
   const ProductPage({super.key});
@@ -37,7 +37,7 @@ class _ProductPageState extends State<ProductPage> {
   Future<void> _loadData() async {
     int ofset = (pageNumber - 1) * pageSize;
     setState(() {
-      _articles = articlePaginate(ofset, '', depotId);
+      _articles = articlePaginate(offset: ofset,search: '', depotId: depotId);
     });
   }
 
@@ -62,46 +62,8 @@ class _ProductPageState extends State<ProductPage> {
 
   void searchArticle(String value) async {
     setState(() {
-      _articles = articlePaginate(0, value, depotId);
+      _articles =articlePaginate(offset: 0,search:value, depotId: depotId);
     });
-  }
-
-  Future<void> importDataExcel(BuildContext context) async {
-    return showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text("Importer"),
-          content: Row(
-            children: [
-              ElevatedButton(
-                onPressed: () {
-                  copyAssetFile(
-                    'assets/docs/mode-article.xlsx',
-                    'assetsdocsmode-article.xlsx',
-                  );
-                },
-                child: const Text("Télécharger le modèle"),
-              ),
-              ElevatedButton(
-                onPressed: () {
-                  getFileUpload(context);
-                },
-                child: const Text("Importer"),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context, 'Fermer');
-              },
-              child: const Text('Fermer'),
-            ),
-          ],
-        );
-      },
-    );
   }
 
   //
@@ -118,119 +80,36 @@ class _ProductPageState extends State<ProductPage> {
     await file.writeAsBytes(bytes);
   }
 
-  //
-void getFileUpload(BuildContext context) async {
+  void getExcelFile(BuildContext context) async {
     FilePickerResult? pickedFile = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['xlsx'],
       allowMultiple: false,
     );
-
-    /// file might be picked
+    setState(() {
+      loading = true;
+    });
     try {
       if (pickedFile != null) {
-        setState(() {
-          loading = true;
-        });
-        var path = pickedFile.files.first.path!;
-        final input = File(path).readAsBytesSync();
-        var excel = Excel.decodeBytes(input);
-        for (var table in excel.tables.keys) {
-          /*  print(table); //sheet Name */
-          /* print(excel.tables[table]!.getRowHeights);
-        print(excel.tables[table]!.maxRows); */
-          for (var row in excel.tables[table]!.rows) {
-            if (row[0] != null) {
-              if (row[0]!.value.toString() != "Ref") {
-                String sousFamilleId;
-                var famille =
-                    await familleByName("familles", row[3]!.value.toString());
-                if (famille.isEmpty) {
-                  var famil = Famille(
-                      id: const Uuid().v4(),
-                      compagny_id: await getCompagnyId(),
-                      code: 'FA',
-                      name: row[3]!.value.toString(),
-                      synchronise: 0);
-                  await familleInsert(famil, "familles");
-                  var sousFamil = SousFamille(
-                      id: const Uuid().v4(),
-                      code: 'SOUF',
-                      name: row[3]!.value.toString(),
-                      familleId: famil.id,
-                      synchronise: 0);
-                  sousFamilleId = sousFamil.id!;
-                  await familleInsert(sousFamil, "sous_familles");
-                } else {
-                  var sousFamilles = await sousFamilleByFamille(
-                      "sous_familles", famille['id']);
-                  if (sousFamilles.isEmpty) {
-                    var sousFamil = SousFamille(
-                        id: const Uuid().v4(),
-                        code: 'SOUF',
-                        name: row[3]!.value.toString(),
-                        familleId: famille['id'],
-                        synchronise: 0);
-                    sousFamilleId = sousFamil.id!;
-                    await familleInsert(sousFamil, "sous_familles");
-                  } else {
-                    sousFamilleId = sousFamilles['id'];
-                  }
-                }
-                var marq = await constantAll(
-                  table: "marques",
-                );
-                var unite = await constantAll(
-                  table: "unites",
-                );
+        var path = pickedFile.files.first.path;
+        final file = File(path!);
+       var resp_import= await uploadExcel(file);
+       if (resp_import.data!=null) {
+         msgScafold(context, resp_import.data.toString());
+       }else{
+        msgScafold(context, resp_import.error.toString());
+       }
 
-                var article = Article(
-                  id: const Uuid().v4(),
-                  code: row[0]!.value.toString(),
-                  code_bar: row[1]!.value.toString(),
-                  name: row[2]!.value.toString(),
-                  sous_famille_id: sousFamilleId,
-                  marque_id: marq.first['id'],
-                  unite_id: unite.first['id'],
-                  is_stock: 1,
-                  image: "",
-                  compagny_id: await getCompagnyId(),
-                  alert_stock: 5,
-                  synchronise: 0,
-                );
-                var prixBouti = ArticleBoutique(
-                    id: Uuid().v4(),
-                    article_id: article.id,
-                    boutique_id: await getBoutiqueId(),
-                    price_buy: row[4]!.value.toString().contains("/2")
-                        ? double.tryParse(row[5]!.value.toString())! / 2
-                        : double.tryParse(
-                            row[4]!.value.toString().replaceAll(' ', '')),
-                    price_seller: double.tryParse(
-                        row[5]!.value.toString().replaceAll(' ', '')),
-                    synchronise: 0);
-                await articleInsert(article);
-                await constantInsert(prixBouti, 'article_boutiques');
-                if (row[6] != null) {
-                  storeStock(article.id!,
-                      double.parse(row[6]!.value.toString()), prixBouti.price_buy!,prixBouti.price_seller!);
-                }
-              }
-            }
-          }
-          SharedPreferences pref = await SharedPreferences.getInstance();
-          await pref.remove("docInvId");
-
-          Navigator.pushNamed(context, '/product');
-        }
       }
     } catch (e) {
-      Navigator.pushNamed(context, '/product');
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(
-              'Erreur dans votre fichier excel, veuillez utiliser le model ${e.toString()}')));
+      print(e.toString());
     }
+    setState(() {
+      loading = false;
+    });
+    Navigator.of(context).pushNamed('/dashboard');
   }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -310,7 +189,7 @@ void getFileUpload(BuildContext context) async {
               ),
               onPressed: () {
                 // uploadNextData(context);
-                getFileUpload(context);
+                getExcelFile(context);
               },
               icon: const Icon(Icons.upload_file, color: Colors.white),
               label: const Text(
@@ -443,7 +322,7 @@ void getFileUpload(BuildContext context) async {
                                             ),
                                           ),
                                           DataCell(
-                                            Text('${article['stock'] ?? ""}'),
+                                            Text('${article['stock_mvt'] ?? ""}'),
                                           ),
                                           DataCell(
                                             Row(
@@ -479,14 +358,11 @@ void getFileUpload(BuildContext context) async {
                                                     Navigator.of(context).push(
                                                       MaterialPageRoute(
                                                         builder:
-                                                            (
-                                                              _,
-                                                            ) => CreateArticle(
-                                                              articleId:
-                                                                  article['id'],
-                                                              article_boutiq_id:
-                                                                  article['article_boutiq_id'],
-                                                            ),
+                                                            (_) =>
+                                                                CreateArticle(
+                                                                  article:
+                                                                      article,
+                                                                ),
                                                       ),
                                                     );
                                                   },

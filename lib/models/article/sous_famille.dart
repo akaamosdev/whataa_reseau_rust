@@ -4,14 +4,14 @@ class SousFamille {
    String? id;
    String? code;
    String? name;
-   String? familleId;
+   String? famille_id;
    int? synchronise;
 
-   SousFamille({required this.id, required this.code, required this.name,required this.familleId, required this.synchronise});
+   SousFamille({required this.id, required this.code, required this.name,required this.famille_id, required this.synchronise});
 
    Map<String,dynamic> toMap(){
     return {
-      'id':id,'code':code,'name':name,'famille_id':familleId,'synchronise':synchronise
+      'id':id,'code':code,'name':name,'famille_id':famille_id,'synchronise':synchronise
     };
    }
   

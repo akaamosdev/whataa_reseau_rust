@@ -27,7 +27,7 @@ class _GenerateBarCodeState extends State<GenerateBarCode> {
     var id = await getCompagnyId();
     var compa = await constantById("compagnies", id);
     setState(() {
-      compagnyName = compa['denomination'];
+      compagnyName = compa['denomination']??"";
     });
   }
 

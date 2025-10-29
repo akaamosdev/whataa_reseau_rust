@@ -26,7 +26,6 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => loading = true);
 
     final user = await _authService.loginUser(name.text, _passWord.text);
-    print(user);
 
     if (user.isNotEmpty) {
       if (int.parse(user['role_id'].toString()) == 1) {
@@ -131,7 +130,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           loading
                               ? CircularProgressIndicator(color: Colors.purple)
                               : akabtn('Se connecter', context, sendForm),
-                          isNewCompagny
+                          !isNewCompagny
                               ? TextButton(
                                   onPressed: () {
                                     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SignScreen()));

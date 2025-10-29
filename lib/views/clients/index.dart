@@ -1,5 +1,6 @@
+import 'package:whataa/controllers/client_controller.dart';
 import 'package:whataa/controllers/constant_controller.dart';
-import 'package:whataa/models/client.dart';
+
 import 'package:whataa/views/clients/create.dart';
 import 'package:whataa/views/clients/details.dart';
 import 'package:whataa/views/clients/imprimer.dart';
@@ -143,7 +144,7 @@ class _ClientPageState extends State<ClientPage> {
                           DataColumn(label: Text('Code')),
                           DataColumn(label: Text('Denomination ')),
                           DataColumn(label: Text('Mobile')),
-                          DataColumn(label: Text('Téléphone')),
+                          DataColumn(label: Text('Adresse')),
                           DataColumn(label: Text('Email')),
                           DataColumn(label: Text('N° RC')),
                           DataColumn(label: Text('N° CC')),
@@ -155,7 +156,7 @@ class _ClientPageState extends State<ClientPage> {
                             DataCell(Text('${client['code']}')),
                             DataCell(Text('${client['denomination']}')),
                             DataCell(Text('${client['phone_mobil']}')),
-                            DataCell(Text('${client['phone_fix']}')),
+                            DataCell(Text('${client['address_phy']}')),
                             DataCell(Text('${client['address_mail']}')),
                             DataCell(Text("${client['nb_commerce']}")),
                             DataCell(Text("${client['nb_contribuable']}")),
@@ -175,7 +176,7 @@ class _ClientPageState extends State<ClientPage> {
                                     Navigator.of(context).push(
                                         MaterialPageRoute(
                                             builder: (_) => ClientCreatePage(
-                                                clientId: client['id'])));
+                                                client: client)));
                                   },
                                 ),
                                 IconButton(
@@ -243,7 +244,7 @@ class _ClientPageState extends State<ClientPage> {
         onPressed: () {
           Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => const ClientCreatePage(
-                    clientId: "",
+                    client: {},
                   )));
         },
         child: const Icon(Icons.add),
@@ -251,7 +252,7 @@ class _ClientPageState extends State<ClientPage> {
     );
   }
 
-  void generateExcel(var art) async {
+void generateExcel(var art) async {
     // Create Excel workbook
     var excel = Excel.createExcel();
     // Add a sheet

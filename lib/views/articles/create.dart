@@ -2,15 +2,17 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:whataa/api/api_url.dart';
 import 'package:whataa/api/function_api.dart';
+import 'package:whataa/api/helper_function.dart';
 import 'package:whataa/components/constant_function.dart';
 import 'package:whataa/components/widget.dart';
 import 'package:whataa/controllers/article_controller.dart';
 import 'package:whataa/controllers/articles/famille.dart';
 import 'package:whataa/controllers/articles/sous_famille.dart';
 import 'package:whataa/controllers/constant_controller.dart';
+import 'package:whataa/models/api_response.dart';
 import 'package:whataa/models/article/article.dart';
-import 'package:whataa/models/article/prix_article.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -18,12 +20,8 @@ import 'package:uuid/uuid.dart';
 //import 'package:image_picker/image_picker.dart';
 
 class CreateArticle extends StatefulWidget {
-  final String articleId, article_boutiq_id;
-  CreateArticle({
-    super.key,
-    required this.articleId,
-    required this.article_boutiq_id,
-  });
+  final Map<String, dynamic> article;
+  CreateArticle({super.key, required this.article});
 
   @override
   State<CreateArticle> createState() => _CreateArticleState();
@@ -36,16 +34,16 @@ class _CreateArticleState extends State<CreateArticle> {
   String _id = '', sous_famille = 'sous_familles', familleId = "";
   String sousFamilleId = "", marqueId = '', uniteId = '';
   late List<Map<String, dynamic>> familles = [
-    {'': 'Choisir'},
+    {'name': 'Choisir', "id": ""},
   ];
   late List<Map<String, dynamic>> sous_familles = [
-    {'': 'Choisir'},
+    {'name': 'Choisir', "id": ""},
   ];
   late List<Map<String, dynamic>> marques = [
-    {'': 'Choisir'},
+    {'name': 'Choisir', "id": ""},
   ];
   late List<Map<String, dynamic>> unites = [
-    {'': 'Choisir'},
+    {'name': 'Choisir', "id": ""},
   ];
   String? imageProd;
   String articleId = '';
@@ -62,12 +60,12 @@ class _CreateArticleState extends State<CreateArticle> {
   TextEditingController alertStock = TextEditingController();
 
   Future<void> _loadData() async {
-    var famil = await familleAll('familles');
-    var marque = await familleAll('marques');
-    var unite = await familleAll('unites');
+    var famil = await getParams('familles');
+    var marque = await getParams('marques');
+    var unite = await getParams('unites');
     var sousF = await sousFamilleAByFamille(famil.first['id']);
     var cod = await lastIdTable('articles', 'ART');
-    if (widget.articleId != '') {
+    if (widget.article.isNotEmpty) {
       setState(() {
         familles.addAll(famil);
         marques.addAll(marque);
@@ -93,8 +91,9 @@ class _CreateArticleState extends State<CreateArticle> {
   }
 
   void editDatas() async {
-    var article = await articleById(widget.articleId);
+    final article = widget.article;
     var sousF = await sousFamilleAByFamille(article['famille_id']!);
+
     setState(() {
       sous_familles.addAll(sousF);
       sousFamilleId = article['sous_famille_id'];
@@ -132,54 +131,53 @@ class _CreateArticleState extends State<CreateArticle> {
 
   void storeArticle() async {
     var article = Article(
-      id: widget.articleId == '' ? const Uuid().v4() : widget.articleId,
+      id: widget.article.isEmpty ? const Uuid().v4() : widget.article['id'],
       code: code.text,
       code_bar: codeBarre.text,
       name: name.text,
       sous_famille_id: sousFamilleId,
       marque_id: marqueId,
       unite_id: uniteId,
-      compagny_id: await getCompagnyId(),
-      is_stock: isStock,
-      image: imageProd != null ? await saveImage(File(imageProd!)) : imageEdit,
-      alert_stock: double.tryParse(alertStock.text),
-      synchronise: 0,
-    );
-    var prixBouti = ArticleBoutique(
-      id:
-          widget.article_boutiq_id == ''
-              ? const Uuid().v4()
-              : widget.article_boutiq_id,
-      article_id: article.id,
       boutique_id: await getBoutiqueId(),
+      is_stock: isStock,
+      image: "",
+      alert_stock: double.tryParse(alertStock.text),
       price_buy: double.tryParse(priceAchat.text),
       price_seller: double.tryParse(priceVente.text),
+      stock: double.tryParse(stockInitial.text),
       synchronise: 0,
     );
 
-    if (widget.articleId == "") {
-      var insA = await articleInsert(article);
-      await constantInsert(prixBouti, 'article_boutiques');
-      if (stockInitial.text != '0' && isStock == 1) {
+    ApiResponse response = ApiResponse();
+    if (widget.article.isEmpty) {
+      response = await articleInsert(article);
+
+      /*  if (stockInitial.text != '0' && isStock == 1) {
         storeStock(
           article.id!,
           double.parse(stockInitial.text),
-          prixBouti.price_buy!,
-          prixBouti.price_seller!,
+          double.tryParse(priceAchat.text)!,
+          double.tryParse(priceVente.text)!,
         );
+      } */
+    
+    } else {
+      response = await articleUpdate(article);
+    }
+   // print(response.error)
+    if (response.error == null) {
+      imageProd != null ? await saveImage(File(imageProd!)) : imageEdit;
+      if (imageProd != null) {
+        await uploadImageSend(File(imageProd!), article.id!, "articles");
       }
-    } else {
-      var insA = await articleUpdate(article);
-      var stag = await constantUpdate(prixBouti, 'article_boutiques');
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Article enregistré avec succès')),
-    );
-    if (widget.articleId != '') {
-      Navigator.of(context).pushNamed('/product');
+
+    if (response.data != null) {
+      msgScalfold(context, response.data.toString());
     } else {
-      Navigator.of(context).pushNamed('/product');
+      msgScalfold(context, response.error.toString());
     }
+    Navigator.of(context).pushNamed('/product');
   }
 
   @override
@@ -226,9 +224,9 @@ class _CreateArticleState extends State<CreateArticle> {
                       ),
                       child:
                           (imageProd != null || imageEdit!.isNotEmpty)
-                              ? (widget.articleId != "" &&
+                              ? (widget.article.isNotEmpty &&
                                       imageEdit!.isNotEmpty)
-                                  ? Image.file(File(imageEdit!))
+                                  ? Image.network("$domain${imageEdit!}")
                                   : Image.file(File(imageProd!))
                               : const SizedBox(),
                     ),
@@ -262,13 +260,13 @@ class _CreateArticleState extends State<CreateArticle> {
                                 var sousF = await sousFamilleAByFamille(
                                   newValue!,
                                 );
-                                // sous_familles =
-
                                 setState(() {
-                                  sous_familles = [{}];
+                                  sous_familles = [
+                                    {'id': "", 'name': "Choisir"},
+                                  ];
+                                  sousFamilleId = "";
                                   sous_familles.addAll(sousF);
                                   familleId = newValue;
-                                  sousFamilleId = "";
                                 });
                               },
                               validator:
@@ -385,7 +383,7 @@ class _CreateArticleState extends State<CreateArticle> {
                           'Stock initial',
                           1,
                           isDisabled:
-                              widget.articleId != ""
+                              widget.article.isNotEmpty
                                   ? true
                                   : isStock == 0
                                   ? true
@@ -460,7 +458,7 @@ class _CreateArticleState extends State<CreateArticle> {
                             ),
                             onPressed: () async {
                               if (formKey.currentState!.validate()) {
-                                if (widget.articleId == "" &&
+                                if (widget.article.isNotEmpty &&
                                     (await verifyExists(
                                       'articles',
                                       'code_bar',
@@ -548,9 +546,13 @@ class _CreateArticleState extends State<CreateArticle> {
                   (value!.isEmpty && required)
                       ? 'Ce champs est obligatore'
                       : null,
-          inputFormatters: [FilteringTextInputFormatter.allow(
-          RegExp(r'^\d*\.?\d{0,2}'), // autorise les doubles avec 2 décimales max
-        ),],
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(
+              RegExp(
+                r'^\d*\.?\d{0,2}',
+              ), // autorise les doubles avec 2 décimales max
+            ),
+          ],
           decoration: InputDecoration(
             hintText: '',
             label: Text(name),

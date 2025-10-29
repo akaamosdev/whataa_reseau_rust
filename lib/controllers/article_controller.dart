@@ -1,27 +1,54 @@
-import 'package:whataa/data_helpers/dbase_second.dart';
-import 'package:whataa/models/article/article.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'dart:convert';
 
-Future<int> articleInsert(Article article) async {
-/*   final db = await DatabaseHelper.instance.database;
-  return db.insert(
-    "articles",
-    article.toMap(),
-    conflictAlgorithm: ConflictAlgorithm.replace,
-  ); */
-  return 0;
+import 'package:http/http.dart' as http;
+import 'package:whataa/api/api_url.dart';
+import 'package:whataa/api/helper_function.dart';
+import 'package:whataa/controllers/constant_controller.dart';
+import 'package:whataa/models/api_response.dart';
+import 'package:whataa/models/article/article.dart';
+
+Future<ApiResponse> articleInsert(dynamic model) async {
+  ApiResponse api_r = ApiResponse();
+  try {
+    Map<String, dynamic> data = model.toMap();
+    final response = await http.post(
+      headers: await headerCustom(),
+      Uri.parse(articleURL),
+      body: jsonEncode(data),
+    );
+    print(response.body);
+    if (response.statusCode == 201 || response.statusCode == 200) {
+      final dataRep = utf8.decode(response.bodyBytes);
+      api_r.data = jsonDecode(dataRep)['message'];
+    } else {
+      api_r.error = "Error serveur";
+    }
+  } catch (e) {
+    api_r.error = e.toString();
+  }
+  return api_r;
 }
 
-Future<int> articleUpdate(Article article) async {
-/*   final db = await DatabaseHelper.instance.database;
-  return db.update(
-    "articles",
-    article.toMap(),
-    where: 'id=?',
-    whereArgs: [article.id],
-    conflictAlgorithm: ConflictAlgorithm.replace,
-  ); */
-  return 0;
+Future<ApiResponse> articleUpdate(dynamic model) async {
+  ApiResponse api_r = ApiResponse();
+  try {
+    Map<String, dynamic> data = model.toMap();
+    final response = await http.put(
+      headers: await headerCustom(),
+      Uri.parse(articleURL),
+      body: jsonEncode(data),
+    );
+    print(response.statusCode);
+    if (response.statusCode == 201 || response.statusCode == 200) {
+      final dataRep = utf8.decode(response.bodyBytes);
+      api_r.data = jsonDecode(dataRep)['message'];
+    } else {
+      api_r.error = "Error serveur";
+    }
+  } catch (e) {
+    api_r.error = e.toString();
+  }
+  return api_r;
 }
 
 Future<List<Map<String, dynamic>>> articleComptoirs(
@@ -53,11 +80,11 @@ Future<List<Map<String, dynamic>>> articleComptoirs(
     GROUP BY arts.id LIMIT 24
   ''', params);
   return maps; */
-   return [];
+  return [];
 }
 
 Future<List<Article>> articleFilter(String search) async {
-/*   final db = await DatabaseHelper.instance.database;
+  /*   final db = await DatabaseHelper.instance.database;
   final List<Map<String, dynamic>> maps = await db.query(
     'articles',
     where: 'famille LIKE ? OR code LIKE ? OR code_bar LIKE ? ',
@@ -74,7 +101,7 @@ Future<List<Article>> articleFilter(String search) async {
       synchronise: 0,
     );
   }); */
-   return [];
+  return [];
 }
 
 //all get data
@@ -83,7 +110,7 @@ Future<List<Map<String, dynamic>>> articleAll(
   String depotId,
 ) async {
   final comparator = depotId.isNotEmpty ? '=' : '!=';
- /*  final db = await DatabaseHelper.instance.database;
+  /*  final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery('''
   SELECT arts.id,arts.code, arts.name,arts.code_bar, prices.price_buy, prices.price_seller,
   sous_familles.name AS famille,arts.is_stock,
@@ -102,56 +129,43 @@ Future<List<Map<String, dynamic>>> articleAll(
   
   ''');
   return datas; */
-   return [];
+  return [];
 }
 
-Future<List<Map<String, dynamic>>> articlePaginate(
-  int offset,
-  String search,
-  String depotId,
-) async {
-  final comparator = depotId.isNotEmpty ? '=' : '!=';
-  /* final db = await DatabaseHelper.instance.database;
-  var datas = await db.rawQuery(
-    '''
-  SELECT 
-  arts.id,
-  arts.code, 
-  arts.name,
-  arts.code_bar, 
-  prices.price_buy, 
-  prices.price_seller,
-  sous_familles.name AS famille,
-  prices.id AS article_boutiq_id,
-  arts.is_stock,
- COALESCE(st_mvts.stock,0) AS stock
- FROM articles  arts
-  INNER JOIN sous_familles ON sous_familles.id=arts.sous_famille_id
-  INNER JOIN article_boutiques AS prices ON prices.article_id=arts.id
-  LEFT JOIN (
-    SELECT 
-    lgs.id,lgs.article_id, 
-    SUM(qte_mvt_stock) AS stock 
-    FROM ligne_documents AS lgs
-    INNER JOIN documents AS ds ON ds.id=lgs.document_id
-    WHERE ds.depot_id$comparator'$depotId'
-    GROUP BY lgs.article_id
-  ) AS st_mvts ON st_mvts.article_id=arts.id
-  WHERE arts.code LIKE ? OR arts.code_bar LIKE ? OR arts.name LIKE ?
-  GROUP BY arts.id  ORDER BY arts.created_at DESC
-  LIMIT 25 OFFSET $offset
-  
-  ''',
-    ['%$search%', '%$search%', '%$search%'],
-  );
-  return datas; */
-   return [];
+Future<List<Map<String, dynamic>>> articlePaginate({
+  int offset = 0,
+  String search = "",
+  String depotId = "",
+}) async {
+  List<Map<String, dynamic>> data = [];
+  depotId=depotId.isEmpty?await getdepotDefautId():depotId;
+  try {
+    String url="$articleURL?depot_id=$depotId&offset=${offset.toString()}&search=$search";
+    final resp = await http.get(
+      Uri.parse(url
+      ),
+      headers: await headerCustom(),
+    );
+  //  print(url);
+  //print(resp.body);
+    if (resp.statusCode == 200) {
+      final dataDecode = utf8.decode(resp.bodyBytes);
+      data =
+          (jsonDecode(dataDecode) as List)
+              .map((e) => e as Map<String, dynamic>)
+              .toList();
+    }
+    // print(resp.body);
+  } catch (e) {
+    print(e.toString());
+  }
+  return data;
 }
 
 //export article
 Future<List<Map<String, dynamic>>> exportArticleStock(String depotId) async {
   final comparator = depotId.isNotEmpty ? '=' : '!=';
-/*   final db = await DatabaseHelper.instance.database;
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery('''
   SELECT 
   articles.id, articles.name, articles.code, articles.code_bar, prices.price_buy, prices.price_seller,
@@ -169,7 +183,7 @@ Future<List<Map<String, dynamic>>> exportArticleStock(String depotId) async {
   
   ''');
   return datas; */
-   return [];
+  return [];
 }
 
 Future<List<Map<String, dynamic>>> articleSearch(
@@ -177,7 +191,7 @@ Future<List<Map<String, dynamic>>> articleSearch(
   String depotId,
 ) async {
   final comparator = depotId.isNotEmpty ? '=' : '!=';
- /*  final db = await DatabaseHelper.instance.database;
+  /*  final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery(
     '''
   SELECT 
@@ -210,29 +224,30 @@ Future<List<Map<String, dynamic>>> articleSearch(
     ['%$search%', '%$search%', '%$search%'],
   );
   return datas; */
-   return [];
+  return [];
 }
 
 //article by
-Future<Map<String, dynamic>> articleById(String article) async {
- /*  final db = await DatabaseHelper.instance.database;
-  var datas = await db.rawQuery('''
-  SELECT articles.*, 
-  prices.price_buy, prices.price_seller,
-  familles.id AS famille_id,COALESCE(SUM(ligne_documents.qte_mvt_stock),0) AS stock  FROM articles 
-  INNER JOIN sous_familles ON sous_familles.id=articles.sous_famille_id
-  INNER JOIN familles ON familles.id=sous_familles.famille_id
-  INNER JOIN article_boutiques AS prices ON prices.article_id=articles.id
-  LEFT JOIN ligne_documents ON ligne_documents.article_id=articles.id
-  WHERE articles.id='$article'
-  
-  ''');
-  return datas[0]; */
-  return {};
+Future<Map<String, dynamic>> articleById(String articleId) async {
+  Map<String, dynamic> data = {};
+  try {
+    final resp = await http.get(
+      Uri.parse(articleByIdURL + articleId),
+      headers: await headerCustom(),
+    );
+    print(resp.body);
+    if (resp.statusCode == 200) {
+      final dataDecode = utf8.decode(resp.bodyBytes);
+      data = (jsonDecode(dataDecode) as Map<String, dynamic>);
+    }
+  } catch (e) {
+    print(e.toString());
+  }
+  return data;
 }
 
 Future<Map<String, dynamic>> getarticleOnlyByCodeBar(String codeBar) async {
-/*   final db = await DatabaseHelper.instance.database;
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery('''
   SELECT articles.id AS articleId FROM articles 
   WHERE articles.code_bar='$codeBar'
@@ -244,7 +259,7 @@ Future<Map<String, dynamic>> getarticleOnlyByCodeBar(String codeBar) async {
 
 //article stock by
 Future<double> articleStockById(String article) async {
-/*   final db = await DatabaseHelper.instance.database;
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery('''
   SELECT SUM(ligne_documents.qte_mvt_stock) AS stock  FROM articles 
   LEFT JOIN ligne_documents ON ligne_documents.article_id=articles.id
@@ -259,7 +274,7 @@ Future<double> articleStockById(String article) async {
 
 //article stock by
 Future<double> articleStockWithoutDocId(String articleId, String docId) async {
-/*   final db = await DatabaseHelper.instance.database;
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery('''
   SELECT COALESCE(SUM(ligne_documents.qte_mvt_stock),0) AS stock  FROM articles 
   LEFT JOIN ligne_documents ON ligne_documents.article_id=articles.id
@@ -274,7 +289,7 @@ Future<double> articleStockWithoutDocId(String articleId, String docId) async {
 }
 
 Future<double> articleStockId(String articleId) async {
-/*   final db = await DatabaseHelper.instance.database;
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery('''
   SELECT COALESCE(SUM(ligne_documents.qte_mvt_stock),0) AS stock  FROM articles 
   LEFT JOIN ligne_documents ON ligne_documents.article_id=articles.id
@@ -288,7 +303,7 @@ Future<double> articleStockId(String articleId) async {
 }
 
 Future<void> dropAllTable() async {
-/*   List<String> tables = [
+  /*   List<String> tables = [
     'users',
     'documents',
     'ligne_documents',
@@ -304,7 +319,7 @@ Future<void> dropAllTable() async {
 
 //get article all
 Future<List<Map<String, dynamic>>> articleAllId() async {
-/*   final db = await DatabaseHelper.instance.database;
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery('''
   SELECT arts.id AS artId, 
   COALESCE(SUM(ligne_documents.qte_mvt_stock),0) AS stock
@@ -313,7 +328,7 @@ Future<List<Map<String, dynamic>>> articleAllId() async {
   GROUP BY arts.id
 ''');
   return datas; */
-   return [];
+  return [];
 }
 
 //get only article for reset stock
@@ -322,7 +337,7 @@ Future<List<Map<String, dynamic>>> articleAllId() async {
 Future<List<Map<String, dynamic>>> articleOnlyResetStockId(
   List<String> articleId,
 ) async {
-/*   final db = await DatabaseHelper.instance.database;
+  /*   final db = await DatabaseHelper.instance.database;
   String articleIdString = articleId.map((id) => "'$id'").join(',');
   var datas = await db.rawQuery('''
   SELECT arts.id AS artId, 
@@ -333,11 +348,11 @@ Future<List<Map<String, dynamic>>> articleOnlyResetStockId(
   GROUP BY arts.id
 ''');
   return datas; */
-   return [];
+  return [];
 }
 
 Future<List<String>> articleDocIds(String documentId) async {
-/*   final db = await DatabaseHelper.instance.database;
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery('''
   SELECT article_id
   FROM ligne_documents
@@ -349,22 +364,22 @@ Future<List<String>> articleDocIds(String documentId) async {
       datas.map((row) => row['article_id'] as String).toList();
 
   return artIds; */
-   return [];
+  return [];
 }
 
 //
 Future<List<Map<String, dynamic>>> articleAllSelects() async {
-/*   final db = await DatabaseHelper.instance.database;
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = db.rawQuery('''
 SELECT articles.id AS artId, articles.name AS artName FROM articles 
 ''');
   return datas; */
-   return [];
+  return [];
 }
 
 //update column stock in articles
 Future<void> addStockcal() async {
-/*   final db = await DatabaseHelper.instance.database;
+  /*   final db = await DatabaseHelper.instance.database;
   var datas = await db.rawQuery('''
   SELECT articles.id AS artId,COALESCE(SUM(qte_mvt_stock),0) AS stock_mvt FROM articles 
   LEFT JOIN ligne_documents lgs ON lgs.article_id=articles.id 
@@ -377,5 +392,5 @@ Future<void> addStockcal() async {
     }
     await batch.commit(noResult: true);
   }); */
-   //return [];
+  //return [];
 }
